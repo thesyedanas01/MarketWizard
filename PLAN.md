@@ -440,7 +440,7 @@ Gradient boosting retrained for 1.5R: picks -0.055R (-0.104 to -0.005), against 
 The trader chose to train the full-size pair, which reopens the earlier decision to stop at the small network. This is the design from section 7 (width 192, 6 layers). It has 5.1M weights, not the 3.7M estimated there, because the cycle conditioning takes more weights in the final code.
 
 - Two networks, identical except for the inputs: price and concepts, or price only.
-- Only the size changes from the small run. Same data, epochs, learning rate and any-minute question at all hours.
+- Same data and any-minute question at all hours as the small run. Two things change: the size, and training now runs until it plateaus. The learning rate halves after 2 epochs without improvement on the six held-back months, and training stops after 6. The best epoch is kept. This was the trader's idea, adopted before any full-size result.
 - Three random starts each, probabilities averaged. Only the average of all three counts.
 - **Main question:** does the network with concepts have lower log loss than the one without, over 2020-2023, with the 95% range above zero?
 - **Second question:** are its picks above zero after costs, with the 95% range above zero?

@@ -130,6 +130,24 @@ def test_training_code_runs_and_resumes_on_made_up_numbers(tmp_path, monkeypatch
     assert all(torch.allclose(whole[k], resumed[k], atol=1e-6) for k in whole)
 
 
+@pytest.mark.no_data
+def test_training_stops_once_it_stops_improving(monkeypatch, tmp_path):
+    class Made:
+        def batch(self, days, device, upside_down=False):
+            return torch.zeros(1, 3, 4, 2), torch.zeros(1, 4, 13), torch.zeros(1, 3, 4, 2, 3, dtype=torch.long)
+
+    losses, seen = iter([0.9, 0.8, 0.7] + [0.75] * 50), []
+
+    def check(model, *_):
+        seen.append({k: v.clone() for k, v in model.state_dict().items()})
+        return next(losses)
+
+    monkeypatch.setattr(pretrain, "check_loss", check)
+    model = pretrain.train(Encoder(2, 13, width=8, layers=1, heads=2), Made(), np.arange(2), None, CPU, tmp_path / "c.pt")
+    assert len(seen) == 3 + pretrain.STOP
+    assert all(torch.equal(v, seen[2][k]) for k, v in model.state_dict().items())  # the best epoch, not the last
+
+
 def test_report_reads_what_training_writes(tmp_path):
     rows = pd.read_parquet(EVENTS / "read_predictions.parquet")
     rows = rows[rows["session"].dt.year == 2020].reset_index(drop=True)
