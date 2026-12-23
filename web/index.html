@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarketWizard replay</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong>MarketWizard replay</strong>
+  <span class="group">
+    <button id="prev" title="Previous trading day">‹</button>
+    <input id="date" type="date" aria-label="Trading day">
+    <button id="nextday" title="Next trading day">›</button>
+    <button id="random">Random day</button>
+  </span>
+  <span class="group" id="views" role="group" aria-label="Cycle">
+    <button data-view="daily">Daily · 15m</button>
+    <button data-view="90m">90m · 5m</button>
+    <button data-view="micro">Micro · 1m</button>
+  </span>
+  <span class="group">
+    <button id="play" class="primary">▶ Play</button>
+    <button id="step" title="One candle forward (right arrow)">+1 candle</button>
+    <button id="skip" title="Play straight to this cycle's next tCISD">Next setup</button>
+    <select id="speed" aria-label="Speed">
+      <option value="1">1 min/s</option><option value="5">5 min/s</option>
+      <option value="15" selected>15 min/s</option><option value="60">60 min/s</option>
+    </select>
+    <label><input id="pause" type="checkbox" checked> Pause at setups</label>
+  </span>
+  <span class="group">
+    <input id="time" type="time" value="09:30" aria-label="New York time">
+    <button id="go">Go to time</button>
+  </span>
+</header>
+<main>
+  <section id="charts" aria-label="Charts">
+    <div class="panel"><canvas></canvas></div>
+    <div class="panel"><canvas></canvas></div>
+    <div class="panel"><canvas></canvas></div>
+    <div id="status" role="status"></div>
+  </section>
+  <aside>
+    <div id="clock"></div>
+    <section>
+      <h2>Direction from the SSMTs</h2>
+      <div id="directions"></div>
+    </section>
+    <section>
+      <h2>Model's answer</h2>
+      <div id="answer"></div>
+    </section>
+    <section>
+      <h2>tCISD setups <span id="count"></span></h2>
+      <div id="setups"></div>
+      <label class="muted"><input id="ignored" type="checkbox"> <span id="ignoredcount">Show ignored</span></label>
+    </section>
+    <section id="review" hidden>
+      <h2>Would you take it?</h2>
+      <p id="reviewing"></p>
+      <input id="note" maxlength="500" placeholder="Why? (optional, type before clicking)">
+      <div class="row">
+        <button data-verdict="take">Take it</button>
+        <button data-verdict="skip">Valid, but skip</button>
+        <button data-verdict="wrong">Not a tCISD</button>
+      </div>
+    </section>
+    <section>
+      <h2>Did the code miss one?</h2>
+      <input id="missednote" maxlength="500" placeholder="e.g. NQ long, swept 08:55 low">
+      <div class="row"><button id="missed">Save a missed setup at this minute</button></div>
+    </section>
+    <details>
+      <summary>What am I looking at?</summary>
+      <ul>
+        <li><b class="k violet">Violet line</b>: SSMT, from the last quarter's extreme to this one's. Solid on an index that swept, dashed on one that held. It disappears once all three sweep, because the SSMT has failed.</li>
+        <li><b>Direction</b>: the newest SSMT still standing on each cycle. Setups against the next cycle up are ignored: micro follows 90m, 90m follows daily, daily follows weekly. The any-time answer follows daily.</li>
+        <li><b class="k blue">Blue line</b>: true open.</li>
+        <li><b>▲ ▼</b>: tCISD entry. Click it for its mark, stop and 2R target.</li>
+        <li>Hollow green candle: up. Filled red: down.</li>
+        <li>Scroll to zoom, drag to move, double-click to reset. Click an index name to enlarge it.</li>
+        <li>Space plays. Right arrow moves one candle.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

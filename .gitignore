@@ -1,0 +1,18 @@
+# Licensed market data and anything built from it
+data/
+models/
+*.pt
+*.parquet
+*.npy
+
+# Third-party documents
+*.pdf
+
+# Personal notes and secrets
+reports/trader_review.csv
+.env
+
+# Generated
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
