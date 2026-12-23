@@ -1,6 +1,6 @@
 """Train the neural model for one judged year. Meant for a GPU: see notebooks/colab_train.ipynb.
 
-python src/pretrain.py --year 2020 --see concepts --inputs FOLDER --out FOLDER
+python src/pretrain.py --size full --seed 0 --year 2020 --see concepts --inputs FOLDER --out FOLDER
 
 For every minute, index and side: is the target hit first, the stop, or neither? `--see price` is
 the same network without the strategy, so the difference shows what the concepts add.
@@ -24,7 +24,8 @@ from neural_inputs import phase_table
 from state import M
 
 YEARS, TARGET_COLUMN = (2020, 2021, 2022, 2023), 1  # columns are 1R, 2R, 3R. 2R is the target used
-SETTINGS = dict(width=128, layers=4, heads=4, drop=0.1)
+SIZES = {"small": dict(width=128, layers=4, heads=4, drop=0.1),  # 1.5M weights
+         "full": dict(width=192, layers=6, heads=6, drop=0.1)}  # about 5M. Nothing else differs
 EPOCHS, BATCH, RATE, DECAY = 10, 8, 1e-3, 0.05
 
 
@@ -62,7 +63,7 @@ def chunks(days, size):
     return [days[i:i + size] for i in range(0, len(days), size)]
 
 
-def train(model, data, days, check, device, keep, epochs=EPOCHS, size=BATCH):
+def train(model, data, days, check, device, keep, epochs=EPOCHS, size=BATCH, seed=0):
     """Returns the model at its best epoch. `keep` is the checkpoint file."""
     optimizer = torch.optim.AdamW(model.parameters(), RATE, weight_decay=DECAY)
     steps = epochs * len(chunks(days, size))
@@ -77,8 +78,8 @@ def train(model, data, days, check, device, keep, epochs=EPOCHS, size=BATCH):
         begin, best, kept = saved["epoch"], saved["best"], saved["kept"]
         print(f"continuing after epoch {begin}", flush=True)
     for epoch in range(begin, epochs):
-        rng, began, total = np.random.default_rng(epoch), time.time(), []
-        torch.manual_seed(epoch)
+        rng, began, total = np.random.default_rng(1000 * seed + epoch), time.time(), []
+        torch.manual_seed(1000 * seed + epoch)
         model.train()
         for some in chunks(rng.permutation(days), size):
             x, phase, y = data.batch(some, device, upside_down=rng.random() < 0.5)
@@ -137,6 +138,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--year", type=int, required=True, choices=YEARS)
     parser.add_argument("--see", choices=("concepts", "price"), required=True)
+    parser.add_argument("--size", choices=SIZES, default="full")
+    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--inputs", required=True)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
@@ -144,22 +147,24 @@ def main():
     if device.type == "cpu":
         raise SystemExit("No GPU found. In Colab: Runtime > Change runtime type > T4 GPU.")
     out.mkdir(parents=True, exist_ok=True)
-    torch.manual_seed(0)
+    torch.manual_seed(args.seed)
+    name, settings = f"{args.see}_{args.year}_seed{args.seed}", SIZES[args.size]
     data = Data(args.inputs, args.see)
     cut = pd.Timestamp(args.year - 1, 7, 1)
     days = np.flatnonzero(data.sessions < cut)
     check = np.flatnonzero((data.sessions >= cut) & (data.sessions.year < args.year))
-    model = Encoder(data.inputs, data.phase.shape[-1], **SETTINGS).to(device)
-    print(f"{args.see}, judged on {args.year}: {sum(p.numel() for p in model.parameters()):,} weights, "
+    model = Encoder(data.inputs, data.phase.shape[-1], **settings).to(device)
+    print(f"{args.see}, judged on {args.year}, seed {args.seed}: {sum(p.numel() for p in model.parameters()):,} weights, "
           f"{data.inputs} channels, {len(days)} training sessions, {len(check)} to pick the epoch", flush=True)
-    model = train(model, data, days, check, device, out / f"{args.see}_{args.year}_checkpoint.pt")
-    torch.save({"weights": model.state_dict(), "settings": SETTINGS, "names": data.about["names"][:data.inputs]},
-               out / f"{args.see}_{args.year}.pt")
+    model = train(model, data, days, check, device, out / f"{name}_checkpoint.pt", seed=args.seed)
+    torch.save({"weights": model.state_dict(), "settings": settings, "names": data.about["names"][:data.inputs]},
+               out / f"{name}.pt")
     rows = pd.read_parquet(EVENTS / "read_predictions.parquet")
     rows = rows[rows["session"].dt.year == args.year].reset_index(drop=True)
     done = rows[["t", "index", "side"]].copy()
     done[["p0", "p1", "p2"]] = answer(model, data, rows, device)
-    done.to_parquet(out / f"{args.see}_{args.year}.parquet", index=False)
+    done.to_parquet(out / f"{name}.parquet", index=False)
+    (out / f"{name}_checkpoint.pt").unlink()  # finished, so the large resume file can go
     print("saved", flush=True)
 
 

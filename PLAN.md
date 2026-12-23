@@ -208,7 +208,7 @@ Earlier levels are joined across rolls with a price offset measured in the sessi
 
 The rest of this section is the full design.
 
-About 3.7 million parameters. Kronos-base has 102 million and trained on 12 billion candles. We have about 10.5 million, and the three indices move together, so a large model would memorise them. Also try a 1.1M version, and keep it if it does equally well.
+About 3.7 million parameters planned, 5.1 million as built. Kronos-base has 102 million and trained on 12 billion candles. We have about 10.5 million, and the three indices move together, so a large model would memorise them. Also try a 1.1M version, and keep it if it does equally well.
 
 **Market encoder.** 6 blocks, width 192, 6 heads. Each block has:
 
@@ -434,3 +434,14 @@ The trader's idea: use 1.5R. Every tCISD not against the HTF SSMT, 2020-2023 (25
 | 3R | 18.8% | -0.022R | +0.019R | -0.188R |
 
 Gradient boosting retrained for 1.5R: picks -0.055R (-0.104 to -0.005), against -0.044R at 2R, and negative in all four years. The target is not the problem, so 2R stays.
+
+### Full-size networks: written down before running
+
+The trader chose to train the full-size pair, which reopens the earlier decision to stop at the small network. This is the design from section 7 (width 192, 6 layers). It has 5.1M weights, not the 3.7M estimated there, because the cycle conditioning takes more weights in the final code.
+
+- Two networks, identical except for the inputs: price and concepts, or price only.
+- Only the size changes from the small run. Same data, epochs, learning rate and any-minute question at all hours.
+- Three random starts each, probabilities averaged. Only the average of all three counts.
+- **Main question:** does the network with concepts have lower log loss than the one without, over 2020-2023, with the 95% range above zero?
+- **Second question:** are its picks above zero after costs, with the 95% range above zero?
+- 2024 opens only if both are yes. Otherwise size was not the limit, and network size is not tried again on this data.

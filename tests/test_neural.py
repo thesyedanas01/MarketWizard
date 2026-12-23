@@ -136,6 +136,8 @@ def test_report_reads_what_training_writes(tmp_path):
     for see, source in (("price", "price"), ("concepts", "base")):
         p = rows[["t", "index", "side"]].copy()
         p[["p0", "p1", "p2"]] = rows[[f"p{k}_{source}" for k in range(3)]].to_numpy()
-        p.to_parquet(tmp_path / f"{see}_2020.parquet", index=False)
+        for seed in range(2):
+            p.to_parquet(tmp_path / f"{see}_2020_seed{seed}.parquet", index=False)
+    p.to_parquet(tmp_path / "price_2020_seed2.parquet", index=False)  # the other network lacks it: left out
     text = neural_report.report(neural_report.collect(tmp_path))
     assert "Do the concepts help the network? **no, it is worse**" in text and "2020" in text

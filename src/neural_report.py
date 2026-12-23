@@ -17,7 +17,7 @@ NAMES = {"base": "Guess the average", "gb_price": "Small model, price", "gb_conc
 
 
 def collect(out):
-    """Rows of every year for which both networks have finished, with all five sets of probabilities."""
+    """Rows of every year both networks have finished. Seeds finished by both are averaged."""
     boosted = pd.read_parquet(EVENTS / "read_predictions.parquet")
     read = pd.read_parquet(EVENTS / "read.parquet", columns=["session", f"code_{TARGET}R", f"result_{TARGET}R"])
     flat = read[read[f"code_{TARGET}R"] == 0]
@@ -25,16 +25,20 @@ def collect(out):
                                       for a, b in (("price", "gb_price"), ("full", "gb_concepts"))})
     parts = []
     for year in YEARS:
-        files = {see: Path(out) / f"{see}_{year}.parquet" for see in ("price", "concepts")}
-        if not all(f.exists() for f in files.values()):
+        found = {see: {f.stem.split("_")[-1] for f in Path(out).glob(f"{see}_{year}_seed*.parquet")}
+                 for see in ("price", "concepts")}
+        seeds = sorted(found["price"] & found["concepts"])
+        if not seeds:
             continue
+        print(year, "averages", ", ".join(seeds))
         rows = boosted[boosted["session"].dt.year == year].reset_index(drop=True)
         rows["neither"] = flat.loc[flat["session"].dt.year < year, f"result_{TARGET}R"].mean()
-        for see, file in files.items():
-            p = pd.read_parquet(file)
-            assert (p[["t", "index", "side"]].to_numpy() == rows[["t", "index", "side"]].to_numpy()).all()
+        for see in found:
+            runs = [pd.read_parquet(Path(out) / f"{see}_{year}_{seed}.parquet") for seed in seeds]
+            for p in runs:
+                assert (p[["t", "index", "side"]].to_numpy() == rows[["t", "index", "side"]].to_numpy()).all()
             for k in range(3):
-                rows[f"p{k}_{see}"] = p[f"p{k}"]
+                rows[f"p{k}_{see}"] = np.mean([p[f"p{k}"] for p in runs], axis=0)
         parts.append(rows)
     return pd.concat(parts, ignore_index=True) if parts else None
 
