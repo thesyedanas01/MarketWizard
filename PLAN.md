@@ -19,7 +19,7 @@ The project succeeds if it answers that question properly and the live system wo
 | Strategy | 12 | written, definitions and timeframes confirmed by the trader |
 | First models (gradient boosting) | 13 | trained and judged on 2020-2023 |
 | Replay page | 10 | built: `python src/server.py`, then http://127.0.0.1:8000 |
-| Neural model | 7 | trained in Colab for 2020, the other years are running |
+| Neural model | 7 | trained and judged on 2020-2023. No gain over gradient boosting in profit, and concepts did not help it |
 
 ## 1. Folder layout
 
@@ -391,7 +391,18 @@ What this means:
 - **The HTF rule makes no measurable difference** to tCISD results. It stays because it is the trader's strategy, not because the data supports it.
 - The setup confidence score is unreliable: it says 18% and gets 23%, says 43% and gets 33%. The any-time score is good up to about 32%, then too high.
 - Costs are an assumption: 2 ticks slippage and $4.50 per round trip. Small stops suffer most.
-- Whether raw price sequences add anything is the neural model's question.
+
+### Neural model
+
+The same transformer was trained with and without the concept channels, on 2020-2023 (`reports/neural_results.md`).
+
+- With concepts: log loss 0.8887, picks -0.032R (-0.064 to +0.000).
+- Price only: log loss 0.8874, picks -0.020R (-0.048 to +0.005).
+- Concepts against price only: log loss gain -0.00126 (-0.00245 to +0.00004). Not a help.
+- Gradient boosting with concepts: log loss 0.8887, picks +0.001R (-0.031 to +0.032).
+
+**Decision,** fixed before the four-year result was seen: keep gradient boosting, stop tuning the network, finish the live system and report the finding. The planned setup judge and larger network are not built.
+
 
 Earlier runs, setups picks after costs: run 1 -0.008R and run 2 -0.008R (both with itCISD, run 2 with fixed timeframes), run 3 -0.068R (tCISD only), run 4 -0.065R (HTF rule, stricter validation). Five runs have now been compared on 2020-2023, so small differences there mean little.
 

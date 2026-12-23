@@ -14,9 +14,12 @@ It turns a discretionary trading method (Quarterly Theory and ICT concepts) into
 |---|---|
 | Every rule-based setup | -0.179R (-0.200 to -0.158) |
 | Setups picked by the model | -0.044R (-0.090 to +0.005) |
-| Any-time calls picked by the model, higher-cycle rule applied | +0.001R (-0.031 to +0.033) |
+| Any-time calls, gradient boosting | +0.001R (-0.031 to +0.033) |
+| Any-time calls, transformer | -0.032R (-0.064 to +0.000) |
 
-1R is the amount risked on a trade. The strategy's concepts have not improved predictions over plain price data. A transformer that sees the concepts as a sequence of events is being tested now. Details: [setups](reports/setups_results.md), [any-time calls](reports/read_results.md).
+1R is the amount risked on a trade. All models predict far better than guessing the average, but not well enough to pay for trading costs.
+
+The strategy's concepts did not improve predictions over plain price data, for either model. The same transformer was trained with and without them, and the version without did at least as well. What would happen next had been decided before seeing that result: keep the simpler model, stop tuning, and report it. Details: [setups](reports/setups_results.md), [any-time calls](reports/read_results.md), [transformer](reports/neural_results.md).
 
 This is a research project, not financial advice.
 
@@ -24,7 +27,7 @@ This is a research project, not financial advice.
 
 ![Architecture](docs/architecture.png)
 
-The diagram shows the full design. Built so far: everything up to the replay page, with gradient boosting as the working model and the transformer in training. The live feed comes next.
+The diagram shows the full design. Built so far: everything up to the replay page, with gradient boosting as the working model. The transformer was built and tested, but did not earn its place. The live feed comes next.
 
 1. **Data.** 10 years of CME 1-minute bars, joined across contract rolls without letting later prices leak into earlier ones.
 2. **Concept engine.** Divergences between the three indices, change-in-delivery entries, fair value gaps, true opens and more, each with an exact definition in [STRATEGY.md](STRATEGY.md).
