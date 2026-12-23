@@ -78,4 +78,4 @@ Python, PyTorch, scikit-learn, Numba, pandas, FastAPI, and plain JavaScript on c
 
 ## Credits
 
-Quarterly Theory is by Trader Daye, the tCISD entry by Bucko (Oracle Insights), and many of the underlying ideas by ICT. Built with help from Claude Code.
+Quarterly Theory is by Trader Daye, the tCISD entry by Bucko (Oracle Insights), and many of the underlying ideas by ICT.
