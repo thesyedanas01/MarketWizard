@@ -407,3 +407,16 @@ The same transformer was trained with and without the concept channels, on 2020-
 Earlier runs, setups picks after costs: run 1 -0.008R and run 2 -0.008R (both with itCISD, run 2 with fixed timeframes), run 3 -0.068R (tCISD only), run 4 -0.065R (HTF rule, stricter validation). Five runs have now been compared on 2020-2023, so small differences there mean little.
 
 The replay page shows every detected setup on the chart.
+
+### Does a tCISD predict direction at all?
+
+No model involved. Every tCISD not against the HTF SSMT, 2017-2023, against the opposite trade at the same minute with the same size stop. 2R target, before costs.
+
+| Cycle | Trades | tCISD | Opposite trade | Costs |
+|---|---|---|---|---|
+| Micro | 29,106 | -0.012R (-0.029 to +0.006) | +0.000R | 0.219R |
+| 90-minute | 7,811 | -0.022R (-0.054 to +0.011) | +0.032R | 0.144R |
+| Daily | 2,357 | -0.020R (-0.077 to +0.034) | +0.050R | 0.087R |
+| 90-minute and daily, 9:00-10:30 | 945 | +0.069R (-0.028 to +0.159) | +0.029R | 0.090R |
+
+The entry alone shows no directional signal, so more training on it cannot help. Next ideas must first beat the opposite trade here, before any network is trained on them.
