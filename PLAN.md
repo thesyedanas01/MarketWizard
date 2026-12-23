@@ -420,3 +420,17 @@ No model involved. Every tCISD not against the HTF SSMT, 2017-2023, against the 
 | 90-minute and daily, 9:00-10:30 | 945 | +0.069R (-0.028 to +0.159) | +0.029R | 0.090R |
 
 The entry alone shows no directional signal, so more training on it cannot help. Next ideas must first beat the opposite trade here, before any network is trained on them.
+
+### Is the fixed 2R target the problem?
+
+The trader's idea: use 1.5R. Every tCISD not against the HTF SSMT, 2020-2023 (25,082 trades). 2.5R and the others were run alongside for context.
+
+| Target | Hit | Before costs | Opposite trade | After costs |
+|---|---|---|---|---|
+| 1R | 47.9% | -0.005R | -0.001R | -0.172R |
+| **1.5R** | 36.3% | -0.019R (-0.036 to -0.002) | +0.008R | -0.185R (-0.201 to -0.168) |
+| 2R | 29.0% | -0.013R | +0.014R | -0.179R |
+| 2.5R | 23.0% | -0.024R | +0.015R | -0.190R |
+| 3R | 18.8% | -0.022R | +0.019R | -0.188R |
+
+Gradient boosting retrained for 1.5R: picks -0.055R (-0.104 to -0.005), against -0.044R at 2R, and negative in all four years. The target is not the problem, so 2R stays.
