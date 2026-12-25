@@ -1,7 +1,11 @@
 """Raw Databento OHLCV-1m CSVs -> one Parquet file each for NQ, ES and YM.
 
-Implements section 3 of PLAN.md. Run from anywhere: python src/build_dataset.py
+Implements section 3 of PLAN.md. Run from anywhere:
+
+python src/build_dataset.py            2017 onwards: data/raw -> data/processed
+python src/build_dataset.py --early    2010 to 2016: data/raw_2010 -> data/processed/2010
 """
+import argparse
 import re
 from pathlib import Path
 
@@ -11,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+EARLY = (ROOT / "data" / "raw_2010", PROCESSED / "2010")
 
 INSTRUMENTS = ("NQ", "ES", "YM")
 ROLL_SOURCE = "ES"  # roll dates come from ES and are shared by all three
@@ -34,10 +39,10 @@ def resolve_contract(symbol, session_date):
     return f"{root}-{year}-{month:02d}"
 
 
-def load_instrument(root):
+def load_instrument(root, raw=RAW):
     """All outright rows for one instrument, with session date and full contract name."""
     frames = []
-    for path in sorted(RAW.glob("*.ohlcv-1m.*.csv")):
+    for path in sorted(raw.glob("*.ohlcv-1m.*.csv")):
         symbol = path.name.split("ohlcv-1m.")[1].removesuffix(".csv")
         if not OUTRIGHT.match(symbol) or symbol[:2] != root:
             continue
@@ -107,24 +112,28 @@ def build(root, df, schedule):
 
 
 def main():
-    PROCESSED.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--early", action="store_true", help="2010 to 2016 instead of 2017 onwards")
+    early = parser.parse_args().early
+    raw, processed = EARLY if early else (RAW, PROCESSED)
+    processed.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
-    data = {root: load_instrument(root) for root in INSTRUMENTS}
-    schedule = choose_contracts(data[ROLL_SOURCE])
+    schedule = choose_contracts(load_instrument(ROLL_SOURCE, raw))
 
     rolls = schedule[schedule["is_roll"]].drop(columns="is_roll")
     rolls = rolls.rename(columns={"expiry": "new_expiry"})
     rolls[["session_date", "prev_session", "old_expiry", "new_expiry"]].to_csv(
-        REPORTS / "roll_dates.csv", index=False
+        REPORTS / ("roll_dates_2010.csv" if early else "roll_dates.csv"), index=False
     )
     print(f"{len(schedule)} sessions, {len(rolls)} rolls")
 
-    for root, df in data.items():
+    for root in INSTRUMENTS:  # one at a time, to fit in memory
+        df = load_instrument(root, raw)
         continuous, context = build(root, df, schedule)
         missing = set(schedule["session_date"]) - set(continuous["session_date"])
         extra = set(df["session_date"]) - set(schedule["session_date"])
-        continuous.to_parquet(PROCESSED / f"{root.lower()}_1m.parquet", index=False)
-        context.to_parquet(PROCESSED / f"{root.lower()}_roll_context.parquet", index=False)
+        continuous.to_parquet(processed / f"{root.lower()}_1m.parquet", index=False)
+        context.to_parquet(processed / f"{root.lower()}_roll_context.parquet", index=False)
         print(
             f"{root}: {len(df):,} raw outright rows -> {len(continuous):,} kept, "
             f"{len(context):,} roll-context rows; "
