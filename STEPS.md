@@ -95,7 +95,7 @@ If two sizes are equally good, the smaller one is taken.
 
 ## Step 8. The neural network takes the exam
 
-The complete process runs on all 1,200 markets: learn from the past, trade the next year, for 2013 to 2023, 10 networks each time.
+The complete process runs on all 1,200 markets, with the pass mark of step 11: learn from the past, trade the next year, for 2013 to 2023, 10 networks each time. A run with nothing hidden is compared with the other 199.
 
 **Done when** all three are true:
 
@@ -129,15 +129,17 @@ Up to three versions. If one fails, the practice markets show why, and the next 
 
 Learn from June 2010 up to each year, trade the next one, 2013 to 2023: eleven unseen years.
 
-**Pass mark, both needed:** the whole 97.5% range of the average daily profit above zero, and better than 97.5% of the same method's runs with nothing hidden. This is before costs.
+**Pass mark, both needed:** the whole 97.5% range of the average daily profit above zero, and better than 97.5% of the same method's 200 exam runs with nothing hidden. This is before costs.
 
-Reported with it: profit after costs, each year, each index, longs and shorts, 2013-2016 on its own, similarity to the known momentum rule, and the weakest pattern the exam showed the method can find.
+A real edge can still miss this mark by bad luck: even a perfectly known rule passes 77% of the time at a Sharpe ratio of 0.9, and 97% at 1.25.
+
+Reported with it: profit after costs, each year, each index, longs and shorts, 2013-2016 on its own, similarity to a [published momentum rule](https://github.com/thesyedanas01/MarketWizard/blob/concept-phase/research/momentum_check.py) that the methods are never told about, and the weakest pattern the exam showed the method can find.
 
 **No changes and no second run, whatever the result.**
 
 ## Step 12. Second look
 
-One run on January 2024 to June 2025. It is short, so it can raise doubts but cannot prove an edge.
+One run on January 2024 to June 2025. It is short, so it can raise doubts but cannot prove an edge. A related project has already used 2024 and 2025, so only live data is completely new.
 
 ## Step 13. Live paper trading
 
@@ -148,7 +150,7 @@ Reached only if step 11 passes **and** still makes money after costs.
 
 ## Step 14. Dashboard
 
-Long, short or flat for NQ, ES and YM, with confidence, the live record, the backtest and its limits. Confidence is the chance measured on unseen years, not a number the model claims.
+Long, short or flat for NQ, ES and YM, with confidence, the live record, the backtest and its limits. Confidence is the chance measured on unseen years, not a number the model claims. The replay page of the [concept phase](https://github.com/thesyedanas01/MarketWizard/tree/concept-phase) is a starting point for the code.
 
 ## What could go wrong
 

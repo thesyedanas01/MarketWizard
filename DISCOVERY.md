@@ -11,9 +11,9 @@
 | Fact | Source | Consequence |
 |---|---|---|
 | 3,461 usable trading days from June 2010 to 2023, and the three indices mostly move together | our data | Data is scarce, not computing power. The engine must be simple and hard to fool |
-| A perfectly known rule with a Sharpe ratio of 0.9 passes a five-year test 52% of the time, and an eleven-year test 85% of the time | calculated: Sharpe x square root of years | The test must use as many unseen years as possible, and must state what it could have missed. This is why 2010-2016 was added |
+| A perfectly known rule with a Sharpe ratio of 0.9 passes a five-year test 41% of the time, and an eleven-year test 77% of the time. At 1.25 it is 71% and 97% | calculated for the pass mark of section 7 | The test must use as many unseen years as possible, and must state what it could have missed. This is why 2010-2016 was added |
 | Testing 50,000 random formulas on the full history takes about 6 minutes on the laptop, using four cores | measured | One search is cheap, hundreds of them are not. The number of formulas and repeat runs has to be chosen with care |
-| Models that predicted every minute with a fixed target found nothing tradable | [PLAN.md](PLAN.md), section 13 | Learn from profit, and let the engine choose when to trade and how long to hold |
+| Models that predicted every minute with a fixed target found nothing tradable | [concept phase](https://github.com/thesyedanas01/MarketWizard/blob/concept-phase/PLAN.md#13-first-results) | Learn from profit, and let the engine choose when to trade and how long to hold |
 
 ## 2. Overview
 
@@ -38,6 +38,8 @@ The unit being tested is the **whole process**, not one formula. Each year the p
 ## 3. What the engine sees and does
 
 - **Data:** open, high, low, close and volume of NQ, ES and YM in 30-minute candles built from the 1-minute data, plus the clock. No indicators and no strategy concepts.
+- **Source:** Databento, CME Globex, OHLCV-1m, one file per contract. Spreads are dropped. Times are converted from UTC to New York with daylight saving, and Sunday evening belongs to Monday.
+- **Contract:** each day uses the contract with the most volume the day before, never the same day, which would leak. It never rolls back. ES decides the roll dates for all three (`src/build_dataset.py`). Prices are joined across rolls, so a roll leaves no jump (`src/market.py`).
 - **Day:** 18:00 to 16:00 New York time, 44 candles. The hour after 16:00 is left out because its trading hours changed in 2012, 2015 and 2021.
 - **Dropped days:** 27, where a market has holes between 9:30 and 13:00, mostly gaps at the data vendor.
 - **Decision:** every 30 minutes of that day: long, short or flat, for each index. Filled at the next 1-minute open. Always flat by 16:00.
@@ -58,10 +60,10 @@ A rule is a small program such as `A > B and C > D`. The engine writes A, B, C a
 | Arithmetic | add, subtract, multiply, divide, absolute value, minimum, maximum |
 
 - **Units are checked:** a price can be compared with a price, never with a volume. This removes meaningless formulas.
-- **Causal by construction:** no piece can reach forward in time. Tests will replace the future with noise and require identical output.
+- **Causal by construction:** no piece can reach forward in time. Tests replace the future with noise and require identical decisions.
 - **Method: genetic programming with a diversity archive.** Formulas are combined and mutated. Instead of one winner, the engine keeps the best rule in each niche: trades with or against the last move, short or long holds, rare or frequent, and time of day.
 - **Score:** strength of daily profit (mean over its uncertainty), in the worst part of the training years as well as overall, minus a penalty for length. At most 15 pieces per rule.
-- **Fixed budget:** 50,000 formulas per search. Searching more also finds more luck, so the budget is part of the design. The longer history makes each search slower, so the budget is settled, once, after the evaluator is timed and before the exam is taken.
+- **Fixed budget:** the number of formulas per search is chosen on practice markets, then fixed. Searching more also finds more luck, so the budget is part of the design.
 
 ### Why this kind of search
 
@@ -86,6 +88,8 @@ Formula search is also the only one whose discoveries can be read and explained.
 
 A pattern is hidden by loading the scrambler's coin: while the pattern is active, a candle goes its way a little more often than not. Candle sizes, volume and times stay real. For a pattern with a Sharpe ratio of 2, the coin lands its way only 53% to 57% of the time.
 
+The first five patterns are built. Step 4 of [STEPS.md](STEPS.md) adds five more, and ten different ones for practice.
+
 | Hidden pattern | What happens |
 |---|---|
 | Big move | after an unusually large candle, the next three go the same way |
@@ -96,15 +100,11 @@ A pattern is hidden by loading the scrambler's coin: while the pattern is active
 
 A drift that always points the same way is left out, because the mirror rule cancels it. All patterns act on the three indices together, because they mostly move together.
 
-**To pass the exam, a method must:**
-
-- with nothing hidden, pass the test of section 7 in at most 5% of runs
-- with a pattern of Sharpe 2 hidden, pass it in at least 80% of runs, over all five patterns together
-- report its detection rate at Sharpe 0.5, 1, 1.5, 2 and 3 for every pattern, so that a negative result has a meaning
+The size of the exam and what a method must reach are in [STEPS.md](STEPS.md), steps 4 and 8.
 
 The exam itself was [checked with random rules](reports/exam_check.md): they never passed with nothing hidden (24 runs) and passed 8 of 10 at Sharpe 2. Both methods should do better than that.
 
-Each method gets at most three versions. Versions are compared on some fake markets and judged on others. If a method fails with all three, it does not go to the real market, and that is the finding.
+Each method gets at most three versions. If it fails with all three, it does not go to the real market, and that is the finding.
 
 ## 7. The real test, run once
 
@@ -124,7 +124,7 @@ Eleven unseen years in total. 2010-2016 has never been looked at in this project
 
 The marks are stricter than the usual 95% because two methods are tested, which gives two chances to be lucky.
 
-**The hidden answer key.** A published momentum rule makes money on 2017-2023 in our own check (Sharpe 0.90 after costs, +0.41 to +4.29 basis points a day). The engine is not told about it. Afterwards we measure whether its rules behave like it.
+**The hidden answer key.** A published momentum rule makes money on 2017-2023 in [our own check](https://github.com/thesyedanas01/MarketWizard/blob/concept-phase/research/momentum_check.py) (Sharpe 0.90 after costs, +0.41 to +4.29 basis points a day). The engine is not told about it. Afterwards we measure whether its rules behave like it.
 
 | Outcome | Meaning |
 |---|---|
@@ -152,4 +152,4 @@ The marks are stricter than the usual 95% because two methods are tested, which 
 
 ## 10. Build order
 
-See [STEPS.md](STEPS.md) for every step, its size and what has to be true before the next one. Where the two files differ in size or number, STEPS.md is newer.
+See [STEPS.md](STEPS.md) for every step, its size and what has to be true before the next one.

@@ -1,6 +1,6 @@
 """Raw Databento OHLCV-1m CSVs -> one Parquet file each for NQ, ES and YM.
 
-Implements section 3 of PLAN.md. Run from anywhere:
+The rules are in DISCOVERY.md, section 3. Run from anywhere:
 
 python src/build_dataset.py            2017 onwards: data/raw -> data/processed
 python src/build_dataset.py --early    2010 to 2016: data/raw_2010 -> data/processed/2010

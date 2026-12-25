@@ -11,15 +11,22 @@ import sys
 import numpy as np
 import pandas as pd
 
-from labels import COMMISSION
-from state import INDICES, PROCESSED, TICK, TICK_VALUE, session_minute
+from build_dataset import INSTRUMENTS as INDICES, PROCESSED
 
 FILE = PROCESSED / "half_hours.npz"
 SLOTS, LENGTH, END = 44, 30, "2024-01-01"  # 2024 on stays locked
 LATE = 5  # minutes. With no trade by then, an order at the start of the candle is not filled
+TICK = np.array([0.25, 0.25, 1.0])
+TICK_VALUE = np.array([5.0, 12.5, 5.0])  # dollars per tick, full-size contract
+COMMISSION = 4.5  # dollars per round trip. Assumption: check your broker
 MORNING = slice(31, 38)  # 9:30 to 13:00: a day with holes here is dropped
 COST = 2 * TICK + COMMISSION * TICK / TICK_VALUE  # points per round trip: 2 ticks and the commission
 PRICES = ("open", "high", "low", "close")
+
+
+def session_minute(ts_ny):
+    """Minutes since 18:00 New York wall-clock time."""
+    return (ts_ny.dt.hour * 60 + ts_ny.dt.minute - 1080) % 1440
 
 
 def log_offsets(df, context):

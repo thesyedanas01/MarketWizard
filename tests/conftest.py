@@ -13,7 +13,7 @@ def pytest_configure(config):
 
 
 def pytest_collection_modifyitems(items):
-    if (ROOT / "data" / "processed" / "grid" / "close.npy").exists():
+    if (ROOT / "data" / "processed" / "half_hours.npz").exists():
         return
     for item in items:
         if not item.get_closest_marker("no_data"):
