@@ -19,7 +19,7 @@ The project succeeds if it answers that question properly and the live system wo
 | Strategy | 12 | written, definitions and timeframes confirmed by the trader |
 | First models (gradient boosting) | 13 | trained and judged on 2020-2023 |
 | Replay page | 10 | built: `python src/server.py`, then http://127.0.0.1:8000 |
-| Neural model | 7 | trained and judged on 2020-2023. No gain over gradient boosting in profit, and concepts did not help it |
+| Neural model | 7 | trained small and full-size, judged on 2020-2023. No gain over gradient boosting in profit, and concepts did not help either size |
 
 ## 1. Folder layout
 
@@ -445,3 +445,17 @@ The trader chose to train the full-size pair, which reopens the earlier decision
 - **Main question:** does the network with concepts have lower log loss than the one without, over 2020-2023, with the 95% range above zero?
 - **Second question:** are its picks above zero after costs, with the 95% range above zero?
 - 2024 opens only if both are yes. Otherwise size was not the limit, and network size is not tried again on this data.
+
+**Result** (`reports/neural_full_results.md`), the average of all three starts:
+
+| Network | Log loss | Picks after costs |
+|---|---|---|
+| Price and concepts | 0.8855 | -0.004R (-0.034 to +0.026) |
+| Price only | 0.8833 | +0.001R (-0.028 to +0.030) |
+
+- **Main question: no.** Concepts made the predictions worse: log loss gain -0.00223 (-0.00313 to -0.00131).
+- **Second question: no.** The picks break even.
+- Both full-size networks have lower log loss than the small ones and gradient boosting (0.8887), but that did not turn into better trades.
+- So 2024 stays locked, and network size is not tried again on this data.
+
+This does not show that the concepts are worthless to a trader. It shows that, as defined in `STRATEGY.md` and given to these models, they add nothing to what the models already get from price.
