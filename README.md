@@ -77,6 +77,7 @@ Tests: `python -m pytest`. Without the price data, only the tests that need none
 | [src/replay.py](src/replay.py), [src/server.py](src/server.py), [web/](web) | the replay page |
 | [tests/](tests) | lookahead, replay, fill and training tests |
 | [src/market.py](src/market.py) | 30-minute candles from 2010 on, and scrambled copies with no pattern in direction |
+| [src/rules.py](src/rules.py) | the language the engine writes its rules in, and how a rule is traded and scored |
 | [DISCOVERY.md](DISCOVERY.md) | current work: a plan for an engine that finds its own rules from raw price and volume |
 | [PLAN.md](PLAN.md) | design decisions, evaluation plan and experiment log |
 
