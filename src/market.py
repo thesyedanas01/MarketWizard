@@ -79,22 +79,26 @@ def build():
     print(f"{whole.sum()} days kept, {(~whole).sum()} dropped for holes")
 
 
-def scramble(m, seed):
-    """Turn each half hour upside down or not, at random, all three indices together.
+def flip(m, sign):
+    """Turn candles upside down where sign is -1 and join them up again, all three indices together.
 
-    A candle takes the gap before it along. Sizes, volume, time of day and the link between the
-    indices stay. Whether the next move is up or down becomes a coin flip, whatever came before.
+    A candle takes the gap before it along. Sizes, volume, time of day and the link between the indices stay.
     """
     shape = m["close"].shape
     o, h, l, c = (m[p].reshape(-1, 3) for p in PRICES)
     before = np.vstack([o[:1], c[:-1]])
-    sign = np.random.default_rng(seed).choice([-1.0, 1.0], len(c))[:, None]
+    sign = sign[:, None]
     close = o[0] + np.cumsum(sign * (c - before), 0)
     start = np.vstack([o[:1], close[:-1]])
     top, bottom = start + sign * (h - before), start + sign * (l - before)
     new = {"open": start + sign * (o - before), "high": np.maximum(top, bottom),
            "low": np.minimum(top, bottom), "close": close}
     return {**m, **{p: v.reshape(shape) for p, v in new.items()}}
+
+
+def scramble(m, seed):
+    """Whether the next move is up or down becomes a coin flip, whatever came before."""
+    return flip(m, np.random.default_rng(seed).choice([-1.0, 1.0], m["close"].size // 3))
 
 
 def load(seed=None, real=False):

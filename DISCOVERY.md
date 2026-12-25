@@ -2,7 +2,9 @@
 
 **Question.** Can an AI, given only OHLCV history and no trading strategy, discover rules for NQ, ES and YM that still make money on years it has not seen?
 
-**Status:** steps 1 and 2 of section 10 are built: the data and the scrambler (`src/market.py`), the rule language and its scoring (`src/rules.py`). No search has been run, on real or scrambled data.
+**Two methods, one exam.** A neural network and an evolving set of written rules both learn from the raw candles. Both must first find patterns hidden in fake markets. Only then, finished and locked, do they see the real one, once.
+
+**Status:** steps 1 to 3 of section 10 are built: the data and the scrambler (`src/market.py`), the rule language (`src/rules.py`) and the exam (`src/exam.py`). Neither method has been trained yet, on real or fake data.
 
 ## 1. What decides the design
 
@@ -14,6 +16,15 @@
 | Models that predicted every minute with a fixed target found nothing tradable | [PLAN.md](PLAN.md), section 13 | Learn from profit, and let the engine choose when to trade and how long to hold |
 
 ## 2. Overview
+
+```
+raw OHLCV -> 30-minute grid -+-> NEURAL NETWORK, trained on profit --+-> EXAM on fake markets -> locked -> real test, once
+                             +-> RULE EVOLUTION ---------------------+
+```
+
+**The neural network goes first.** It needs less new code than the search, and whether a network can learn from this few days is the largest open question. It is small and causal, reads the candles of all three indices, and is trained directly on profit, with the mirror rule built in. Its design is written down here before it takes the exam.
+
+**Rule evolution goes second,** whatever the network's result: as a comparison if it passes, as the other chance if it does not. Its design:
 
 ```
 raw OHLCV -> 30-minute grid -> SEARCH -> ARCHIVE of different rules -> LUCK FILTER -> ENSEMBLE -> long / short / flat
@@ -34,7 +45,7 @@ The unit being tested is the **whole process**, not one formula. Each year the p
 - **Costs:** left out of the score and of the pass mark. The engine looks for patterns, whether or not they are large enough to trade. The result after costs (2 ticks of slippage and $4.50 per round trip) is reported next to it.
 - **Mirror rule:** every rule is applied to the market and to its upside-down copy. The first gives longs, the second gives shorts. A rule cannot win just because the market rose. The price of this is that a pattern that only works in one direction is harder to find.
 
-## 4. The search
+## 4. Rule evolution: the search
 
 A rule is a small program such as `A > B and C > D`. The engine writes A, B, C and D itself from general pieces:
 
@@ -50,48 +61,54 @@ A rule is a small program such as `A > B and C > D`. The engine writes A, B, C a
 - **Causal by construction:** no piece can reach forward in time. Tests will replace the future with noise and require identical output.
 - **Method: genetic programming with a diversity archive.** Formulas are combined and mutated. Instead of one winner, the engine keeps the best rule in each niche: trades with or against the last move, short or long holds, rare or frequent, and time of day.
 - **Score:** strength of daily profit (mean over its uncertainty), in the worst part of the training years as well as overall, minus a penalty for length. At most 15 pieces per rule.
-- **Fixed budget:** 50,000 formulas per search. Searching more also finds more luck, so the budget is part of the design. The longer history makes each search slower, so the budget is settled, once, after the evaluator is timed and before the gate is run.
+- **Fixed budget:** 50,000 formulas per search. Searching more also finds more luck, so the budget is part of the design. The longer history makes each search slower, so the budget is settled, once, after the evaluator is timed and before the exam is taken.
 
-### Why this method
+### Why this kind of search
 
 | Alternative | Why not first |
 |---|---|
 | Reinforcement learning and GFlowNets (AlphaGen, [AlphaSAGE](https://arxiv.org/abs/2509.25055)) | Reported on daily data for large groups of stocks. Their strength is searching efficiently, and our search is already cheap. Worth comparing later |
 | A large language model that proposes formulas | It has already read about known strategies and about 2017-2023. It would be remembering, not discovering |
 | A transformer predicting the next candle | Tried here, and tested by others on NQ and ES ([preprint](https://arxiv.org/abs/2611.12141)). No useful direction skill |
-| A neural network trained on profit ([Deep Momentum Networks](https://arxiv.org/abs/1904.04912)) | A serious rival. It is step 6 |
+| A neural network trained on profit ([Deep Momentum Networks](https://arxiv.org/abs/1904.04912)) | The other method in this project |
 
 Formula search is also the only one whose discoveries can be read and explained. A recent [survey](https://arxiv.org/abs/2608.01789) does not rank these methods. It names unreliable scoring as the most urgent problem, which is what sections 5 and 6 address.
 
-## 5. Telling discovery from luck
+## 5. Rule evolution: telling discovery from luck
 
 1. **Scrambled markets.** Every 30-minute candle is randomly turned upside down, for all three indices together, and the prices are rebuilt. Volatility, volume, time of day and the link between the indices survive. Any pattern in direction is destroyed.
 2. **Luck filter.** The same full search is run on scrambled copies of the training years. A rule is kept only if it scores above the 95th percentile of the *best* rules found there.
 3. **Ensemble.** Up to 10 surviving rules that behave differently, equally weighted. If none survives, the answer is flat.
 
-## 6. Proving the engine before using it
+## 6. The exam
 
-**All building and tuning happens on scrambled data. The real market is not looked at until the engine is frozen.**
+**All building and tuning happens on fake markets. The real market is not looked at until both methods are locked.**
 
-Known patterns are planted in scrambled data at Sharpe ratios of 0.5, 1, 1.5, 2 and 3:
+A pattern is hidden by loading the scrambler's coin: while the pattern is active, a candle goes its way a little more often than not. Candle sizes, volume and times stay real. For a pattern with a Sharpe ratio of 2, the coin lands its way only 53% to 57% of the time.
 
-- continuation after an unusually large move
-- reversal after an earlier high or low is broken
-- the day's move so far continuing at a certain time of day. A drift that always points the same way is left out, because the mirror rule cancels it
-- a move that only follows unusual volume
-- one pattern the engine's pieces cannot express exactly
+| Hidden pattern | What happens |
+|---|---|
+| Big move | after an unusually large candle, the next three go the same way |
+| Failed break | after the high or low of the last 44 candles is broken, the next three go back |
+| Late day | from 15:00 to 16:00 the move since 9:30 continues |
+| Volume | after a candle with unusual volume for its time of day, the next three go the same way |
+| Rhythm | a weighted mix of the last 32 moves points the way. Rules cannot say this exactly |
 
-**Gate, to be passed before real data:**
+A drift that always points the same way is left out, because the mirror rule cancels it. All patterns act on the three indices together, because they mostly move together.
 
-- with nothing planted, the whole process passes the final test in at most 5% of runs
-- with a Sharpe 2 pattern planted, it passes in at least 80%
-- the detection rate at every strength is reported, so a negative result has a meaning
+**To pass the exam, a method must:**
 
-At most three engine versions. If none passes, the method cannot answer the question with this much data, and that is the finding. The choice then is more markets or stopping.
+- with nothing hidden, pass the test of section 7 in at most 5% of runs
+- with a pattern of Sharpe 2 hidden, pass it in at least 80% of runs, over all five patterns together
+- report its detection rate at Sharpe 0.5, 1, 1.5, 2 and 3 for every pattern, so that a negative result has a meaning
+
+The exam itself was [checked with random rules](reports/exam_check.md): they never passed with nothing hidden (24 runs) and passed 8 of 10 at Sharpe 2. Both methods should do better than that.
+
+Each method gets at most three versions. Versions are compared on some fake markets and judged on others. If a method fails with all three, it does not go to the real market, and that is the finding.
 
 ## 7. The real test, run once
 
-| Search on | Trade |
+| Learn from | Trade |
 |---|---|
 | June 2010 to 2012 | 2013 |
 | June 2010 to 2013 | 2014 |
@@ -102,8 +119,10 @@ Eleven unseen years in total. 2010-2016 has never been looked at in this project
 
 **Pass mark, both needed:**
 
-- average daily profit over 2013-2023 above zero, with the whole 95% range above zero
-- better than 95% of complete runs on scrambled markets
+- average daily profit over 2013-2023 above zero, with the whole 97.5% range above zero
+- better than 97.5% of complete runs of the same method on scrambled markets
+
+The marks are stricter than the usual 95% because two methods are tested, which gives two chances to be lucky.
 
 **The hidden answer key.** A published momentum rule makes money on 2017-2023 in our own check (Sharpe 0.90 after costs, +0.41 to +4.29 basis points a day). The engine is not told about it. Afterwards we measure whether its rules behave like it.
 
@@ -111,16 +130,15 @@ Eleven unseen years in total. 2010-2016 has never been looked at in this project
 |---|---|
 | Passes, behaves like momentum | the AI rediscovered a known edge by itself |
 | Passes, behaves differently | a possible new edge |
-| Fails, though the gate was passed | no edge strong enough for the engine to detect. Section 6 says how strong that is |
+| Fails, though the exam was passed | no edge strong enough for the engine to detect. Section 6 says how strong that is |
 
 **After a pass:** one run on January 2024 to June 2025 as a sanity check, then live paper trading. That period is short, so even a real edge of momentum's strength would clearly pass only about 20% of the time. It can raise doubts but cannot prove the edge.
 
 ## 8. Then
 
-- **Step 6, neural rival.** A small causal network on the same raw candles, trained directly on profit, with the same mirror rule, gate and test. It counts as a second attempt and is reported as one.
 - **Live loop.** Search again every year, as in the test. Drop a rule when its live result falls below the worst 5% of what its history allows. Record every call before its outcome.
-- **Confidence.** The share of rules that agree, converted to a probability using past unseen years only.
-- **Dashboard.** Long, short or flat, confidence, and the rule in plain words. Built only if something passes.
+- **Confidence.** The strength of the call (the share of rules that agree, or the size of the network's position), converted to a probability using past unseen years only.
+- **Dashboard.** Long, short or flat, confidence, and the rule in plain words. Built only if something passes and still makes money after costs.
 - **More markets.** Gold, oil and bonds would add more independent evidence than any change to the model. They need new data.
 
 ## 9. Known limits
@@ -134,10 +152,11 @@ Eleven unseen years in total. 2010-2016 has never been looked at in this project
 
 ## 10. Build order
 
-1. Data grid, cost model and the scrambler, with tests
-2. Formula language and fast evaluator, with lookahead tests
-3. Search and archive
-4. Planted patterns and the gate
-5. Freeze, commit, then the real test, once
-6. Neural rival
-7. Live loop and dashboard, only after a pass
+1. Data grid, cost model and the scrambler. Done
+2. Rule language and fast evaluator, with lookahead tests. Done
+3. The exam: hidden patterns, year-by-year test and pass marks. Done
+4. Neural network, then its exam
+5. Rule evolution, then its exam
+6. Lock both and commit
+7. The real test, once
+8. Live paper trading and the dashboard, only after a pass that survives costs
