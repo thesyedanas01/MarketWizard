@@ -459,3 +459,29 @@ The trader chose to train the full-size pair, which reopens the earlier decision
 - So 2024 stays locked, and network size is not tried again on this data.
 
 This does not show that the concepts are worthless to a trader. It shows that, as defined in `STRATEGY.md` and given to these models, they add nothing to what the models already get from price.
+
+## 14. The 9:30 model: written down before running
+
+The trader's own variant, from 104 manually backtested trades between July 2025 and June 2026 (70 wins, 28 losses, 6 break-even). It differs from the setups tested so far: it trades either index, reads everything on 1-minute candles, does not wait for a retest, and acts only at the open. The code is `src/open_model.py`.
+
+| Part | Rule |
+|---|---|
+| Window | the confirming 1-minute candle closes between 9:31 and 9:50 |
+| Manipulation (PO3) | an index sweeps its previous 90-minute (7:30-9:00) or 6-hour (0:00-6:00) low, with that new low made after 9:30, while another index holds. Mirrored for shorts |
+| Higher cycle | a 90-minute SSMT is ignored when it is against the daily SSMT. A daily SSMT needs nothing above it |
+| Confirmation | a 1-minute close above the open of the falling candles that made the low (CISD), or above the last bearish fair value gap (IFVG), whichever is lower |
+| Displacement | the new leg has left a fair value gap |
+| Entry | next 1-minute open, no retest |
+| Stop | one tick beyond 70% retracement of the leg |
+| Target | nearest untouched high of the session (5-minute swings, previous 90-minute and 6-hour highs) worth at least 1.5R, capped at 2.5R. None: no trade |
+| Index | among those confirming in the same minute, the largest displacement times reward |
+| Limits | first trade of the day only, closed at 12:00, no break-even stop |
+
+**How the rules were chosen.** By agreement with the trader's journal only: 24 versions were compared on direction, index and entry price, and no profit was computed. On the 95 journal days read from the charts, the chosen version trades 75, agrees on direction on 56, on the index too on 26, and on nearly the same entry on 15. So this tests the trader's rules, not the trader's judgement, which clearly does more than the rules. The journal's own results are not evidence here.
+
+**Pass mark,** on 2017-2023, run once. Both must hold:
+
+- average result after costs above zero, with the whole 95% range above zero
+- better than the opposite trade at the same minute, with the whole 95% range above zero
+
+If it passes, the same code is run once on 2024, then on January to June 2025. July 2025 to June 2026 is no longer a clean test for this model. If it fails, this model is reported and not tuned. The splits by year, index and SSMT are for information and cannot rescue a fail.
