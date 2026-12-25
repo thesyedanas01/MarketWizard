@@ -485,3 +485,11 @@ The trader's own variant, from 104 manually backtested trades between July 2025 
 - better than the opposite trade at the same minute, with the whole 95% range above zero
 
 If it passes, the same code is run once on 2024, then on January to June 2025. July 2025 to June 2026 is no longer a clean test for this model. If it fails, this model is reported and not tuned. The splits by year, index and SSMT are for information and cannot rescue a fail.
+
+**Result: failed both** (`reports/open_model_results.md`). 821 trades.
+
+- After costs: -0.142R (-0.240 to -0.040). Before costs: +0.002R (-0.102 to +0.101).
+- Against the opposite trade: -0.016R (-0.190 to +0.151).
+- The target was hit 33.0% of the time. At the average reward of 2.04R, a coin flip would hit about 32.9%.
+
+So these rules carry no directional information on 2017-2023, and the model is not tuned further. 2024 stays locked. What the rules cannot settle is the trader's own selection, since they reproduce only part of it. That needs trades written down before their outcome is known.

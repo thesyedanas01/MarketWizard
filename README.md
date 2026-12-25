@@ -8,19 +8,20 @@ It turns a discretionary trading method (Quarterly Theory and ICT concepts) into
 
 ## The honest result so far
 
-**No profitable edge has been found.** On 2020-2023, with every year predicted by a model trained only on earlier years:
+**No profitable edge has been found.** On 2020-2023 (the 9:30 rules: 2017-2023), with every year predicted by a model trained only on earlier years:
 
 | | Average per trade after costs (95% range) |
 |---|---|
 | Every rule-based setup | -0.179R (-0.200 to -0.158) |
 | Setups picked by the model | -0.044R (-0.090 to +0.005) |
+| The trader's 9:30 model, as fixed rules | -0.142R (-0.240 to -0.040) |
 | Any-time calls, gradient boosting | +0.001R (-0.031 to +0.033) |
 | Any-time calls, small transformer (1.5M weights) | -0.032R (-0.064 to +0.000) |
 | Any-time calls, full-size transformer (5.1M weights) | -0.004R (-0.034 to +0.026) |
 
 1R is the amount risked on a trade. All models predict far better than guessing the average, but not well enough to pay for trading costs.
 
-The strategy's concepts did not improve predictions over plain price data, for any model. The full-size transformer was trained with and without them, three times each per year, and the version without predicted measurably better. It also predicts better than gradient boosting, but its trades still only break even. The pass mark was written down before the run and was not met, so the locked years stay locked. Details: [setups](reports/setups_results.md), [any-time calls](reports/read_results.md), [small transformer](reports/neural_results.md), [full-size transformer](reports/neural_full_results.md).
+The strategy's concepts did not improve predictions over plain price data, for any model. The full-size transformer was trained with and without them, three times each per year, and the version without predicted measurably better. It also predicts better than gradient boosting, but its trades still only break even. The pass mark was written down before the run and was not met, so the locked years stay locked. Details: [setups](reports/setups_results.md), [any-time calls](reports/read_results.md), [small transformer](reports/neural_results.md), [full-size transformer](reports/neural_full_results.md), [9:30 model](reports/open_model_results.md).
 
 This is a research project, not financial advice.
 
@@ -70,6 +71,7 @@ Tests: `python -m pytest`. Without the price data, only the tests that need none
 |---|---|
 | [src/concepts.py](src/concepts.py) | the strategy, as code |
 | [src/labels.py](src/labels.py) | trade outcomes and costs |
+| [src/open_model.py](src/open_model.py) | the 9:30 model, defined and committed before it was tested |
 | [src/train.py](src/train.py), [src/evaluate.py](src/evaluate.py) | gradient boosting and its evaluation |
 | [src/model.py](src/model.py), [src/pretrain.py](src/pretrain.py) | the transformer and its training |
 | [src/replay.py](src/replay.py), [src/server.py](src/server.py), [web/](web) | the replay page |
