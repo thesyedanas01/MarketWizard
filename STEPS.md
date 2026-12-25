@@ -1,0 +1,160 @@
+# Steps
+
+What gets built, in what order, how big, and what has to be true before moving on. The reasons behind the design are in [DISCOVERY.md](DISCOVERY.md).
+
+**Goal:** an AI that finds its own edge in raw price and volume of NQ, ES and YM, proves it on years it has not seen, then runs live.
+
+## Rules for the whole project
+
+1. **Fake markets until the lock.** The real market's direction is not looked at before step 11.
+2. **Size is measured, not guessed.** Every method is tried from small to very large on practice markets, and the results choose. This is how overfitting and underfitting are both avoided.
+3. **Practice and exam are kept apart.** Settings are chosen on practice patterns. The exam uses other patterns the method has never met.
+4. **A step is finished only when its "done when" is met.** No step is skipped because an earlier result looks good.
+5. **Every long run saves as it goes** and continues where it stopped.
+
+## Overview
+
+| Step | What | Where | Status |
+|---|---|---|---|
+| 1 | Data and fake markets | laptop | done |
+| 2 | Rule language and scorer | laptop | done |
+| 3 | First exam and a small check of it | laptop | done |
+| 4 | **Full-size exam** | laptop, overnight | next |
+| 5 | GPU engine and speed measurement | Colab | |
+| 6 | Build the neural network | laptop, Colab | |
+| 7 | Choose its type and size on practice markets | GPU | |
+| 8 | Neural network takes the exam | GPU | |
+| 9 | Build rule evolution, choose its size, take the exam | GPU | |
+| 10 | Lock everything | laptop | |
+| 11 | **Real market, once** | GPU | |
+| 12 | Second look: January 2024 to June 2025 | GPU | |
+| 13 | Live paper trading | laptop | |
+| 14 | Dashboard | laptop | |
+
+Why this order: the exam comes before the methods, so it cannot be shaped to suit them. Speed is measured before sizes are fixed. Both methods are locked before either sees the real market, so one result cannot influence the other.
+
+## Step 4. Full-size exam
+
+The check in step 3 was small: 24 markets with nothing hidden and 2 per pattern and strength. It showed that the exam works, but 8 passes out of 10 could mean a true rate anywhere from 44% to 97%.
+
+| | Step 3 | Step 4 |
+|---|---|---|
+| Exam patterns | 5 | 10, two of which fade or start part-way through the years |
+| Practice patterns | none | 10 other kinds, with random settings |
+| Strengths (yearly Sharpe ratio) | 2, 3 | 0.5, 1, 1.5, 2, 3 |
+| Markets with a pattern | 20 | 1,000 (20 for each pattern and strength) |
+| Markets with nothing hidden | 24 | 200 |
+| Uncertainty of a pass rate near 80% | about 25 points either way | about 6 points either way |
+
+**Done when** random rules have taken the whole exam. Their score is the mark both methods must beat. About 4 hours on the laptop, from the speed measured in step 3.
+
+## Step 5. GPU engine and speed
+
+- Fake markets, trading, profit and the rule scorer rewritten for the GPU, many markets or models at once.
+- Tests that the GPU and the laptop give the same results.
+- Saving and resuming on Google Drive, tested by stopping a run on purpose.
+- Measured: time per network training at every size, and rules scored per second.
+
+**Done when** results match and the total GPU time of steps 7 to 9 is written here.
+
+**The cost to expect.** The exam of step 8 is 1,200 markets x 11 years x 10 networks = 132,000 trainings. At 10 seconds each that would be 15 days of GPU, so training many small networks at once is essential. If the total is still too long: use Colab and Kaggle together, then a rented GPU, and only then fewer markets. The number of networks per decision is not cut.
+
+## Step 6. Build the neural network
+
+| Part | Specification |
+|---|---|
+| Input per candle | open, high, low, close, volume of all three indices, and the time of day. Moves are divided by the recent typical candle size, volume by the usual volume at that time. No indicators |
+| Memory | the last 880 candles (20 trading days) |
+| Body | three candidates: **gated LSTM with input selection**, **xLSTM**, **LSTM with a patch transformer** |
+| Size | five candidates: about 50 thousand, 250 thousand, 1 million, 5 million and 20 million weights |
+| Output | a position from fully short to fully long, for each index, every 30 minutes |
+| Mirror rule | built in: an upside-down market always gives exactly the opposite position |
+| Training goal | the Sharpe ratio of daily profit, before costs |
+| Second goal | the size of the next candle, which is learnable and teaches the network when moves are large |
+| Against overfitting | dropout, weight decay, averaged weights, input noise, and the average of 10 networks from different random starts |
+
+The three bodies are the leaders of a [2026 comparison of 16 designs](https://arxiv.org/abs/2603.01820) on 15 years of daily futures, also trained on the Sharpe ratio. Ours is half-hourly data, so step 7 tests them again. It does not assume their ranking holds.
+
+**Done when** tests show it cannot see the future, the mirror rule is exact, it can learn a very strong hidden pattern, and a stopped run resumes with the same result.
+
+## Step 7. Choose type and size
+
+- 3 bodies x 5 sizes, then learning rate, dropout, weight decay and training length.
+- In rounds: all candidates on a few practice markets, the weaker half drops out, the rest get more markets. The last two are compared on 200 practice markets.
+- For each candidate two numbers are compared: profit on the years it learned from, and on unseen years.
+
+| What we see | Meaning | Action |
+|---|---|---|
+| Low on both | underfitting | larger, or longer training |
+| High on learned years, low on unseen | overfitting | smaller, or stronger protection |
+| Close together, and unseen profit no longer grows with size | right size | stop here |
+
+If two sizes are equally good, the smaller one is taken.
+
+**Done when** one design is written down here with every setting.
+
+## Step 8. The neural network takes the exam
+
+The complete process runs on all 1,200 markets: learn from the past, trade the next year, for 2013 to 2023, 10 networks each time.
+
+**Done when** all three are true:
+
+- at most 5% of the markets with nothing hidden pass
+- at least 80% of the markets with a Sharpe 2 pattern pass
+- it finds more than random rules did in step 4
+
+Up to three versions. If one fails, the practice markets show why, and the next version takes the exam on newly made markets. **Idea held for a later version:** teach the network beforehand on thousands of fake markets with random patterns, so that it learns *how to discover*. [TempoPFN](https://arxiv.org/abs/2510.25502) does this for general forecasting. We found no proof yet that it works for trading.
+
+## Step 9. Rule evolution
+
+| Part | Specification |
+|---|---|
+| Search size | 10 thousand, 100 thousand or 1 million rules per search, chosen on practice markets. More search also finds more luck |
+| Population | 8 separate groups that sometimes exchange rules, so they do not all copy the same one |
+| Archive | the best rule of each kind: with or against the move, short or long holds, rare or frequent, time of day |
+| Luck filter | rules must beat the best ones found on scrambled copies of the same years |
+| Result | up to 10 different rules, equally weighted |
+
+**Done when** it has taken the same exam under the same three conditions. It is built even if the network passes, as the comparison, and also if the network fails, as the other chance.
+
+## Step 10. Lock
+
+- Code, settings and random starts committed, with a checksum of the data.
+- A full rehearsal of step 11 on a fake market.
+- Only methods that passed the exam go on. If none passed, the project ends here with that finding.
+
+**Target: 10 February 2027.** That leaves about six weeks for steps 11 to 14 before the earliest deadline.
+
+## Step 11. The real market, once
+
+Learn from June 2010 up to each year, trade the next one, 2013 to 2023: eleven unseen years.
+
+**Pass mark, both needed:** the whole 97.5% range of the average daily profit above zero, and better than 97.5% of the same method's runs with nothing hidden. This is before costs.
+
+Reported with it: profit after costs, each year, each index, longs and shorts, 2013-2016 on its own, similarity to the known momentum rule, and the weakest pattern the exam showed the method can find.
+
+**No changes and no second run, whatever the result.**
+
+## Step 12. Second look
+
+One run on January 2024 to June 2025. It is short, so it can raise doubts but cannot prove an edge.
+
+## Step 13. Live paper trading
+
+- Live prices, the same code as the test, and every call saved with its time before the outcome is known.
+- At least four weeks. This proves that the system works live and matches its own backtest. It is too short to prove profit.
+
+Reached only if step 11 passes **and** still makes money after costs.
+
+## Step 14. Dashboard
+
+Long, short or flat for NQ, ES and YM, with confidence, the live record, the backtest and its limits. Confidence is the chance measured on unseen years, not a number the model claims.
+
+## What could go wrong
+
+| Risk | Plan |
+|---|---|
+| There is no edge strong enough to find | The exam tells how strong an edge would have been noticed. That is a complete research result |
+| An edge exists but is smaller than costs | Reported as a pattern that cannot be traded. No dashboard |
+| Not enough GPU time | Known after step 5, before anything depends on it |
+| Edges change over the years | The method learns again every year, and two exam patterns fade or start late |

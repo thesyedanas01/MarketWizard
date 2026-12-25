@@ -4,7 +4,7 @@
 
 **Two methods, one exam.** A neural network and an evolving set of written rules both learn from the raw candles. Both must first find patterns hidden in fake markets. Only then, finished and locked, do they see the real one, once.
 
-**Status:** steps 1 to 3 of section 10 are built: the data and the scrambler (`src/market.py`), the rule language (`src/rules.py`) and the exam (`src/exam.py`). Neither method has been trained yet, on real or fake data.
+**Status:** steps 1 to 3 of [STEPS.md](STEPS.md) are built: the data and the scrambler (`src/market.py`), the rule language (`src/rules.py`) and the exam (`src/exam.py`). Neither method has been trained yet, on real or fake data.
 
 ## 1. What decides the design
 
@@ -152,11 +152,4 @@ The marks are stricter than the usual 95% because two methods are tested, which 
 
 ## 10. Build order
 
-1. Data grid, cost model and the scrambler. Done
-2. Rule language and fast evaluator, with lookahead tests. Done
-3. The exam: hidden patterns, year-by-year test and pass marks. Done
-4. Neural network, then its exam
-5. Rule evolution, then its exam
-6. Lock both and commit
-7. The real test, once
-8. Live paper trading and the dashboard, only after a pass that survives costs
+See [STEPS.md](STEPS.md) for every step, its size and what has to be true before the next one. Where the two files differ in size or number, STEPS.md is newer.

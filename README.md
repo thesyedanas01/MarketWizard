@@ -79,6 +79,7 @@ Tests: `python -m pytest`. Without the price data, only the tests that need none
 | [src/market.py](src/market.py) | 30-minute candles from 2010 on, and scrambled copies with no pattern in direction |
 | [src/rules.py](src/rules.py) | the language the engine writes its rules in, and how a rule is traded and scored |
 | [src/exam.py](src/exam.py) | fake markets with hidden patterns that a method must find before it may see the real one |
+| [STEPS.md](STEPS.md) | the steps of the current work, their size and pass marks |
 | [DISCOVERY.md](DISCOVERY.md) | current work: a neural network and evolving rules that look for their own edge in raw price and volume |
 | [PLAN.md](PLAN.md) | design decisions, evaluation plan and experiment log |
 
