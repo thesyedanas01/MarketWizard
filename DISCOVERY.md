@@ -22,7 +22,7 @@ raw OHLCV -> 30-minute grid -+-> NEURAL NETWORK, trained on profit --+-> EXAM on
                              +-> RULE EVOLUTION ---------------------+
 ```
 
-**The neural network goes first.** It needs less new code than the search, and whether a network can learn from this few days is the largest open question. It is small and causal, reads the candles of all three indices, and is trained directly on profit, with the mirror rule built in. Its design is written down here before it takes the exam.
+**The neural network goes first.** It needs less new code than the search, and whether a network can learn from this few days was the largest open question. A [laptop trial](reports/network_trial.md) answered the first part: trained on one market alone, it memorises. So it learns in two stages. It first learns to read candles on fake markets, by imitating random rules nobody chose for profit. Then a small last layer learns what pays in the target market. It cannot see the future, reads all three indices, and has the mirror rule built in. Its final design is written down before it takes the exam.
 
 **Rule evolution goes second,** whatever the network's result: as a comparison if it passes, as the other chance if it does not. Its design:
 
@@ -143,7 +143,7 @@ The marks are stricter than the usual 95% because two methods are tested, which 
 
 - **Live loop.** Search again every year, as in the test. Drop a rule when its live result falls below the worst 5% of what its history allows. Record every call before its outcome.
 - **Confidence.** The strength of the call (the share of rules that agree, or the size of the network's position), converted to a probability using past unseen years only.
-- **Dashboard.** Long, short or flat, confidence, and the rule in plain words. Built only if something passes and still makes money after costs.
+- **Dashboard.** Long, short or flat, confidence, and the rule in plain words. Built only if something passes. It shows the result after costs next to the result before them.
 - **More markets.** Gold, oil and bonds would add more independent evidence than any change to the model. They need new data.
 
 ## 9. Known limits

@@ -3,3 +3,4 @@ numpy==2.4.2
 pandas==3.0.1
 pyarrow==26.0.1
 pytest==9.0.2
+torch==2.10.0

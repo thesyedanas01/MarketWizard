@@ -4,6 +4,8 @@ What gets built, in what order, how big, and what has to be true before moving o
 
 **Goal:** an AI that finds its own edge in raw price and volume of NQ, ES and YM, proves it on years it has not seen, then runs live.
 
+**Success:** a model that says long or short with a confidence score, passes the test on unseen years, and is right more often when it is more confident. Trading costs are not part of the goal. The result after costs is reported next to it.
+
 ## Rules for the whole project
 
 1. **Fake markets until the lock.** The real market's direction is not looked at before step 11.
@@ -54,16 +56,23 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 ## Step 5. GPU engine and speed
 
+**First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 21 of 40 new practice markets at Sharpe 2, against 17 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
+
 - Fake markets, trading, profit and the rule scorer rewritten for the GPU, many markets or models at once.
 - Tests that the GPU and the laptop give the same results.
 - Saving and resuming on Google Drive, tested by stopping a run on purpose.
-- Measured: time per network training at every size, and rules scored per second.
+- Measured: time to train a reader (step 6) at every size, and rules scored per second.
 
 **Done when** results match and the total GPU time of steps 7 to 9 is written here.
 
-**The cost to expect.** The exam of step 8 is 1,200 markets x 11 years x 10 networks = 132,000 trainings. At 10 seconds each that would be 15 days of GPU, so training many small networks at once is essential. If the total is still too long: use Colab and Kaggle together, then a rented GPU, and only then fewer markets. The number of networks per decision is not cut.
+**The cost to expect.** The first plan needed 132,000 network trainings for the exam. Now each of the 10 networks is trained once, on fake markets. For each of the 1,200 markets it only reads the candles, and a small last layer is solved for each year. If the total is still too long: use Colab and Kaggle together, then a rented GPU, and only then fewer markets.
 
 ## Step 6. Build the neural network
+
+It learns in two stages:
+
+1. **Reader.** Learns to read candles by imitating thousands of random rules on many scrambled markets. The rules are written at random and never chosen for profit, so this teaches it to notice things, not what to trade.
+2. **Decision.** The reader stays fixed. A small last layer learns from the profits of the target market which of the things it notices pay.
 
 | Part | Specification |
 |---|---|
@@ -73,9 +82,9 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 | Size | five candidates: about 50 thousand, 250 thousand, 1 million, 5 million and 20 million weights |
 | Output | a position from fully short to fully long, for each index, every 30 minutes |
 | Mirror rule | built in: an upside-down market always gives exactly the opposite position |
-| Training goal | the Sharpe ratio of daily profit, before costs |
-| Second goal | the size of the next candle, which is learnable and teaches the network when moves are large |
-| Against overfitting | dropout, weight decay, averaged weights, input noise, and the average of 10 networks from different random starts |
+| Goal of the reader | what thousands of random rules would hold, measured on fake markets it did not learn from |
+| Goal of the last layer | profit of the target market, before costs |
+| Against overfitting | few numbers are learned from the target market, they are held back towards zero, and 10 networks from different random starts are averaged |
 
 The three bodies are the leaders of a [2026 comparison of 16 designs](https://arxiv.org/abs/2603.01820) on 15 years of daily futures, also trained on the Sharpe ratio. Ours is half-hourly data, so step 7 tests them again. It does not assume their ranking holds.
 
@@ -83,19 +92,20 @@ The three bodies are the leaders of a [2026 comparison of 16 designs](https://ar
 
 ## Step 7. Choose type and size
 
-- 3 bodies x 5 sizes, then learning rate, dropout, weight decay and training length.
+- 3 bodies x 5 sizes, then the number of rules to imitate, the number of fake markets and the width of the last layer.
+- On practice patterns of Sharpe 1, 1.5 and 2, since a real edge is more likely to be weak than strong.
 - In rounds: all candidates on a few practice markets, the weaker half drops out, the rest get more markets. The last two are compared on 200 practice markets.
-- For each candidate two numbers are compared: profit on the years it learned from, and on unseen years.
+- For each candidate two numbers are compared: what it can **see** (the last layer is given the true answers) and what it **finds** by itself.
 
 | What we see | Meaning | Action |
 |---|---|---|
-| Low on both | underfitting | larger, or longer training |
-| High on learned years, low on unseen | overfitting | smaller, or stronger protection |
-| Close together, and unseen profit no longer grows with size | right size | stop here |
+| Sees little | underfitting | larger reader, more rules, longer training |
+| Sees much, finds little | overfitting in the last layer | narrower or more strongly held back |
+| Finding no longer grows with size | right size | stop here |
 
 If two sizes are equally good, the smaller one is taken.
 
-**Done when** one design is written down here with every setting.
+**Done when** one design is written down here with every setting, and it passes at least 80% of 200 new practice markets at Sharpe 2. Otherwise it does not take the exam yet.
 
 ## Step 8. The neural network takes the exam
 
@@ -107,7 +117,7 @@ The complete process runs on all 1,200 markets, with the pass mark of step 11: l
 - at least 80% of the markets with a Sharpe 2 pattern pass
 - it finds more than random rules did in step 4 (45% at Sharpe 2)
 
-Up to three versions. If one fails, the practice markets show why, and the next version takes the exam on newly made markets. **Idea held for a later version:** teach the network beforehand on thousands of fake markets with random patterns, so that it learns *how to discover*. [TempoPFN](https://arxiv.org/abs/2510.25502) does this for general forecasting. We found no proof yet that it works for trading.
+Up to three versions. If one fails, the practice markets show why, and the next version takes the exam on newly made markets. **Idea held for a later version:** also teach the last stage on thousands of fake markets with random patterns, so that it learns *how to discover*. [TempoPFN](https://arxiv.org/abs/2510.25502) does this for general forecasting. We found no proof yet that it works for trading.
 
 ## Step 9. Rule evolution
 
@@ -139,7 +149,7 @@ Learn from June 2010 up to each year, trade the next one, 2013 to 2023: eleven u
 
 A real edge can still miss this mark by bad luck: even a perfectly known rule passes 77% of the time at a Sharpe ratio of 0.9, and 97% at 1.25.
 
-Reported with it: profit after costs, each year, each index, longs and shorts, 2013-2016 on its own, similarity to a [published momentum rule](https://github.com/thesyedanas01/MarketWizard/blob/concept-phase/research/momentum_check.py) that the methods are never told about, and the weakest pattern the exam showed the method can find.
+Reported with it: how often calls were right at each level of confidence, profit after costs, each year, each index, longs and shorts, 2013-2016 on its own, similarity to a [published momentum rule](https://github.com/thesyedanas01/MarketWizard/blob/concept-phase/research/momentum_check.py) that the methods are never told about, and the weakest pattern the exam showed the method can find.
 
 **No changes and no second run, whatever the result.**
 
@@ -152,7 +162,7 @@ One run on January 2024 to June 2025. It is short, so it can raise doubts but ca
 - Live prices, the same code as the test, and every call saved with its time before the outcome is known.
 - At least four weeks. This proves that the system works live and matches its own backtest. It is too short to prove profit.
 
-Reached only if step 11 passes **and** still makes money after costs.
+Reached only if step 11 passes.
 
 ## Step 14. Dashboard
 
@@ -163,6 +173,6 @@ Long, short or flat for NQ, ES and YM, with confidence, the live record, the bac
 | Risk | Plan |
 |---|---|
 | There is no edge strong enough to find | The exam tells how strong an edge would have been noticed. That is a complete research result |
-| An edge exists but is smaller than costs | Reported as a pattern that cannot be traded. No dashboard |
+| An edge exists but is smaller than costs | The model still counts as a success. The dashboard shows the result after costs, so nobody mistakes it for profit |
 | Not enough GPU time | Known after step 5, before anything depends on it |
 | Edges change over the years | The method learns again every year, and two exam patterns fade or start late |
