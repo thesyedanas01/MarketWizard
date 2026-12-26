@@ -4,7 +4,7 @@
 
 **Two methods, one exam.** A neural network and an evolving set of written rules both learn from the raw candles. Both must first find patterns hidden in fake markets. Only then, finished and locked, do they see the real one, once.
 
-**Status:** steps 1 to 3 of [STEPS.md](STEPS.md) are built: the data and the scrambler (`src/market.py`), the rule language (`src/rules.py`) and the exam (`src/exam.py`). Neither method has been trained yet, on real or fake data.
+**Status:** steps 1 to 4 of [STEPS.md](STEPS.md) are built: the data and the scrambler (`src/market.py`), the rule language (`src/rules.py`) and the exam (`src/exam.py`). Neither method has been trained yet, on real or fake data.
 
 ## 1. What decides the design
 
@@ -107,7 +107,7 @@ A drift that always points the same way is left out, because the mirror rule can
 
 The size of the exam and what a method must reach are in [STEPS.md](STEPS.md), steps 4 and 8.
 
-The exam itself was [checked with random rules](reports/exam_check.md): they never passed with nothing hidden (24 runs) and passed 8 of 10 at Sharpe 2. Both methods should do better than that.
+Random rules have [taken the whole exam](reports/exam_random_rules.md): they passed 1 of 200 markets with nothing hidden and 45% of those with a Sharpe 2 pattern. Both methods have to do better than that.
 
 Each method gets at most three versions. If it fails with all three, it does not go to the real market, and that is the finding.
 

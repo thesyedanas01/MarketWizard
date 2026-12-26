@@ -22,10 +22,10 @@ real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a
 | Data: 3,461 days in half-hour candles, June 2010 to 2023 | done |
 | Rule language and scorer | done |
 | Exam, checked on 44 fake markets | done |
-| Full-size exam, 1,200 markets | next |
+| [Full-size exam](reports/exam_random_rules.md), 1,200 markets, taken by random rules | done |
 | Neural network, rule evolution, real test, live paper trading | to come |
 
-**No edge has been claimed or tested yet in this phase.** In the [exam check](reports/exam_check.md), a simple search among random rules found a strong hidden pattern in 8 of 10 markets and raised no false alarm in 24. Both AI methods have to beat that.
+**No edge has been claimed or tested yet in this phase.** In the [full-size exam](reports/exam_random_rules.md), a simple search among random rules found a strong hidden pattern in 45% of 200 markets and raised one false alarm in 200 empty ones. Both AI methods have to beat that, and need 80% to reach the real market.
 
 - [STEPS.md](STEPS.md): every step, its size, and what must be true before the next one
 - [DISCOVERY.md](DISCOVERY.md): the design and the reasons for it
@@ -56,6 +56,7 @@ python -m pytest                      # without the price data, only the tests t
 | [src/market.py](src/market.py) | half-hour candles and the scrambler that makes fake markets |
 | [src/rules.py](src/rules.py) | the language rules are written in, and how a rule is traded and scored |
 | [src/exam.py](src/exam.py) | hidden patterns, the year-by-year test and the pass mark |
+| [research/](research) | side checks behind the reports |
 | [tests/](tests) | lookahead, roll, profit and exam tests |
 
 ## The phase before this one

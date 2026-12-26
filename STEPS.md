@@ -19,8 +19,8 @@ What gets built, in what order, how big, and what has to be true before moving o
 | 1 | Data and fake markets | laptop | done |
 | 2 | Rule language and scorer | laptop | done |
 | 3 | First exam and a small check of it | laptop | done |
-| 4 | **Full-size exam** | laptop | running |
-| 5 | GPU engine and speed measurement | Colab | |
+| 4 | Full-size exam | laptop | done |
+| 5 | **GPU engine and speed measurement** | Colab | next |
 | 6 | Build the neural network | laptop, Colab | |
 | 7 | Choose its type and size on practice markets | GPU | |
 | 8 | Neural network takes the exam | GPU | |
@@ -49,6 +49,8 @@ The check in step 3 was small: 24 markets with nothing hidden and 2 per pattern 
 **Done when** random rules have taken the whole exam. Their score is the mark both methods must beat. Run by `python src/exam.py`, which saves every market and continues after a stop.
 
 The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023. The coin is loaded accordingly for each pattern.
+
+**Result** ([report](reports/exam_random_rules.md)): random rules passed 1 of 200 markets with nothing hidden, and **45% of the markets with a Sharpe 2 pattern** (90 of 200). That is the mark to beat. Someone who knows the pattern passes all 200.
 
 ## Step 5. GPU engine and speed
 
@@ -103,11 +105,13 @@ The complete process runs on all 1,200 markets, with the pass mark of step 11: l
 
 - at most 5% of the markets with nothing hidden pass
 - at least 80% of the markets with a Sharpe 2 pattern pass
-- it finds more than random rules did in step 4
+- it finds more than random rules did in step 4 (45% at Sharpe 2)
 
 Up to three versions. If one fails, the practice markets show why, and the next version takes the exam on newly made markets. **Idea held for a later version:** teach the network beforehand on thousands of fake markets with random patterns, so that it learns *how to discover*. [TempoPFN](https://arxiv.org/abs/2510.25502) does this for general forecasting. We found no proof yet that it works for trading.
 
 ## Step 9. Rule evolution
+
+**First, close a gap that step 4 found.** A rule sees "this index" and "the other two" but cannot say "NQ", so it cannot follow a leading index properly. The language gets a piece for which index is which. Random rules then take the exam again with the new language, and evolution has to beat that result.
 
 | Part | Specification |
 |---|---|
