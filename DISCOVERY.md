@@ -86,9 +86,7 @@ Formula search is also the only one whose discoveries can be read and explained.
 
 **All building and tuning happens on fake markets. The real market is not looked at until both methods are locked.**
 
-A pattern is hidden by loading the scrambler's coin: while the pattern is active, a candle goes its way a little more often than not. Candle sizes, volume and times stay real. For a pattern with a Sharpe ratio of 2, the coin lands its way only 53% to 57% of the time.
-
-The first five patterns are built. Step 4 of [STEPS.md](STEPS.md) adds five more, and ten different ones for practice.
+A pattern is hidden by loading the scrambler's coin: while the pattern is active, a candle goes its way a little more often than not. Candle sizes, volume and times stay real. For a pattern with a Sharpe ratio of 2, the coin lands its way only 53% to 57% of the time (62% at the start for the one that fades).
 
 | Hidden pattern | What happens |
 |---|---|
@@ -97,6 +95,13 @@ The first five patterns are built. Step 4 of [STEPS.md](STEPS.md) adds five more
 | Late day | from 15:00 to 16:00 the move since 9:30 continues |
 | Volume | after a candle with unusual volume for its time of day, the next three go the same way |
 | Rhythm | a weighted mix of the last 32 moves points the way. Rules cannot say this exactly |
+| Overnight | from 9:30 to 11:00 the move since 18:00 is taken back |
+| Squeeze | after eight unusually quiet candles, a close outside their range continues for three |
+| Leader | when NQ has clearly outrun YM over eight candles, all three follow NQ |
+| Streak | after four candles the same way, the next two go back. Fades to nothing from 2010 to 2023 |
+| Long wick | after a candle with a long wick, the next three go away from the wick. Starts in 2015 |
+
+Ten other kinds are used for practice, with settings drawn at random for every market (`PRACTICE` in `src/exam.py`). Settings of a method are chosen on those only.
 
 A drift that always points the same way is left out, because the mirror rule cancels it. All patterns act on the three indices together, because they mostly move together.
 

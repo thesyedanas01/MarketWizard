@@ -82,7 +82,7 @@ def test_no_rule_sees_the_future():
 
 
 def test_the_future_test_catches_a_cheat(monkeypatch):
-    monkeypatch.setattr(rules, "_shift", lambda x, k: np.roll(x, 1 - k, 1))
+    monkeypatch.setattr(rules, "_shift", lambda x, k, out: np.roll(x, 1 - k, 1))
     assert leaks([("gt", CLOSE, ("ago", CLOSE, 3))], market(), (40 * SLOTS + 17,))
 
 
@@ -150,6 +150,18 @@ def test_profit_matches_a_slow_count():
                 gross[d, a] = cash + now * m["close"][d, -1, a]
                 net[d, a] = gross[d, a] - paid - abs(now) * 0.5e-4
         assert np.allclose(desk.daily(r), gross.mean(1)) and np.allclose(desk.daily(r, costs=True), net.mean(1))
+
+
+def test_reusing_memory_never_overwrites_a_result_in_use():
+    desk = Desk(market())
+    found = some_rules(60, seed=6)
+    held = [desk.value(r) for r in found]
+    copies = [x.copy() for x in held]
+    for r in some_rules(200, seed=7):
+        desk.daily(r)
+    assert all(np.array_equal(x, y, equal_nan=True) for x, y in zip(held, copies))
+    fresh = Desk(market())
+    assert all(np.array_equal(fresh.value(r), y, equal_nan=True) for r, y in zip(found, copies))
 
 
 def test_score_prefers_steady_and_short_rules():

@@ -11,6 +11,7 @@ Every piece has a unit, and only equal units can be compared or added:
   number                     a ratio
   time                       the half hour, 0 to 43
 """
+import sys
 from collections import OrderedDict
 
 import numba as nb
@@ -94,12 +95,13 @@ def text(rule):
 
 
 # Arrays are [view, candle]: three indices, then the same three upside down. A missing value is NaN, any
-# result that needs one is NaN too, and a comparison with NaN is false.
+# result that needs one is NaN too, and a comparison with NaN is false. Results go into `out`, because asking
+# Windows for fresh memory takes longer than the arithmetic, above all with several workers.
 
 @nb.njit(cache=True)
-def _recent(x, n, kind):
+def _recent(x, n, kind, out):
     """Mean (0) or spread (1) of the last n candles, the finished one included."""
-    out = np.full_like(x, np.nan)
+    out[:] = np.nan
     for v in range(len(x)):
         a, base, s, q, bad = x[v], 0.0, 0.0, 0.0, 0
         for i in range(n - 1, x.shape[1]):
@@ -127,9 +129,9 @@ def _recent(x, n, kind):
 
 
 @nb.njit(cache=True)
-def _join(x, back, sign):
+def _join(x, back, sign, out):
     """At every candle, the higher (sign 1) or lower (sign -1) of the value now and `back` candles ago."""
-    out = np.full_like(x, np.nan)
+    out[:, :back] = np.nan
     for v in range(len(x)):
         now, then, o = x[v, back:], x[v, :x.shape[1] - back], out[v, back:]
         for i in range(len(o)):
@@ -138,20 +140,10 @@ def _join(x, back, sign):
     return out
 
 
-def _extreme(x, n, sign, step=1):
-    """Highest or lowest of n values `step` candles apart, the latest included: 1, then 2, 4, 8 of them and so on."""
-    have = 1
-    while have < n:
-        more = min(have, n - have)
-        x = _join(x, more * step, sign)
-        have += more
-    return x
-
-
 @nb.njit(cache=True)
-def _earlier(x, n, kind):
+def _earlier(x, n, kind, out):
     """Mean (0) or spread (1) at the same half hour of the n days before this one."""
-    out = np.full_like(x, np.nan)
+    out[:] = np.nan
     s, q = np.empty(SLOTS), np.empty(SLOTS)
     for v in range(len(x)):
         for i in range(n * SLOTS, x.shape[1], SLOTS):
@@ -171,9 +163,9 @@ def _earlier(x, n, kind):
 
 
 @nb.njit(cache=True)
-def _since(x, start, kind):
+def _since(x, start, kind, out):
     """Value at a half hour of today, or mean, highest, lowest from it until now (0 to 3)."""
-    out = np.full_like(x, np.nan)
+    out[:] = np.nan
     for v in range(len(x)):
         for d in range(0, x.shape[1], SLOTS):
             base = float(x[v, d + start])
@@ -191,9 +183,19 @@ def _since(x, start, kind):
     return out
 
 
-def _shift(x, k):
-    out = np.full_like(x, np.nan)
+def _shift(x, k, out):
+    out[:, :k] = np.nan
     out[:, k:] = x[:, :-k]
+    return out
+
+
+@nb.njit(cache=True)
+def _divide(a, b, out):
+    """a / b, or NaN where that is not a finite number."""
+    for v in range(len(out)):
+        for i in range(out.shape[1]):
+            x = a[v, i] / b[v, i] if b[v, i] != 0 else np.nan
+            out[v, i] = x if abs(x) <= 3.4e38 else np.nan
     return out
 
 
@@ -233,7 +235,32 @@ class Desk:
         after = np.concatenate([m["open"][:, 1:], m["close"][:, -1:]], 1)
         self.gain = after - m["open"]  # from the start of each candle to the start of the next
         self.can, self.cost = m["can"], m["cost"].mean(1)
-        self.memory, self.keep = OrderedDict(), keep
+        self.memory, self.keep = OrderedDict(), max(keep, 2 * MAX_PIECES)
+        self.spare = {np.float32: [], np.bool_: []}
+
+    def _blank(self, kind=np.float32):
+        """An array to write a result into, used before if possible."""
+        return self.spare[kind].pop() if self.spare[kind] else np.empty(self.time.shape, kind)
+
+    def _done(self, x):
+        """Keep an array for later use, unless something still refers to it: our caller, this name, the count."""
+        if sys.getrefcount(x) <= 3 and x.base is None:
+            self.spare[x.dtype.type].append(x)
+
+    def _extreme(self, x, n, sign, step=1):
+        """Highest or lowest of n values `step` candles apart, the latest included: 1, then 2, 4, 8 of them and so on."""
+        have, first = 1, x
+        while have < n:
+            more = min(have, n - have)
+            wider = _join(x, more * step, sign, self._blank())
+            if x is not first:
+                self.spare[np.float32].append(x)
+            x = wider
+            have += more
+        if x is first:
+            x = self._blank()
+            x[:] = first
+        return x
 
     def value(self, rule):
         """The rule's value at the end of every candle. Recent results are remembered."""
@@ -250,36 +277,40 @@ class Desk:
         out = self._work_out(op, args)
         self.memory[rule] = out
         if len(self.memory) > self.keep:
-            self.memory.popitem(last=False)
+            _, old = self.memory.popitem(last=False)
+            self._done(old)
         return out
 
     def _work_out(self, op, args):
         a = self.value(args[0])
         if op in WINDOWS:
-            n = args[1]
+            n, out = args[1], self._blank
             if a.ndim == 0:
                 a = np.full_like(self.time, a)
             if op in ("mean", "spread"):
-                return _recent(a, n, ("mean", "spread").index(op))
+                return _recent(a, n, ("mean", "spread").index(op), out())
             if op in ("highest", "lowest"):
-                return _extreme(a, n, 1 if op == "highest" else -1)
+                return self._extreme(a, n, 1 if op == "highest" else -1)
             if op in SINCE:
-                return _since(a, n, SINCE.index(op))
+                return _since(a, n, SINCE.index(op), out())
             if op in ("day_highest", "day_lowest"):
-                return _shift(_extreme(a, n, 1 if op == "day_highest" else -1, SLOTS), SLOTS)
+                best = self._extreme(a, n, 1 if op == "day_highest" else -1, SLOTS)
+                shifted = _shift(best, SLOTS, out())
+                self.spare[np.float32].append(best)
+                return shifted
             if op in ("day_mean", "day_spread"):
-                return _earlier(a, n, ("day_mean", "day_spread").index(op))
-            past = _shift(a, n * SLOTS if op.startswith("day") else n)
-            return a - past if op.endswith("change") else past
+                return _earlier(a, n, ("day_mean", "day_spread").index(op), out())
+            past = _shift(a, n * SLOTS if op.startswith("day") else n, out())
+            return np.subtract(a, past, out=past) if op.endswith("change") else past
         if op == "abs":
-            return np.abs(a)
+            return np.abs(a, out=self._blank())
         b = self.value(args[1])
         if op == "div":
-            with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-                out = np.asarray(a / b)
-            return np.where(np.isfinite(out), out, np.float32(np.nan))
-        return {"gt": np.greater, "and": np.logical_and, "or": np.logical_or, "add": np.add, "sub": np.subtract,
-                "mul": np.multiply, "min": np.minimum, "max": np.maximum}[op](a, b)
+            return _divide(*np.broadcast_arrays(a, b, self.time)[:2], self._blank())
+        do, kind = {"gt": (np.greater, np.bool_), "and": (np.logical_and, np.bool_), "or": (np.logical_or, np.bool_),
+                    "add": (np.add, np.float32), "sub": (np.subtract, np.float32), "mul": (np.multiply, np.float32),
+                    "min": (np.minimum, np.float32), "max": (np.maximum, np.float32)}[op]
+        return do(a, b, out=self._blank(kind))
 
     def trade(self, rule):
         """Long while the rule is true, short while it is true on the upside-down market, flat if both are."""

@@ -19,7 +19,7 @@ What gets built, in what order, how big, and what has to be true before moving o
 | 1 | Data and fake markets | laptop | done |
 | 2 | Rule language and scorer | laptop | done |
 | 3 | First exam and a small check of it | laptop | done |
-| 4 | **Full-size exam** | laptop, overnight | next |
+| 4 | **Full-size exam** | laptop | running |
 | 5 | GPU engine and speed measurement | Colab | |
 | 6 | Build the neural network | laptop, Colab | |
 | 7 | Choose its type and size on practice markets | GPU | |
@@ -46,7 +46,9 @@ The check in step 3 was small: 24 markets with nothing hidden and 2 per pattern 
 | Markets with nothing hidden | 24 | 200 |
 | Uncertainty of a pass rate near 80% | about 25 points either way | about 6 points either way |
 
-**Done when** random rules have taken the whole exam. Their score is the mark both methods must beat. About 4 hours on the laptop, from the speed measured in step 3.
+**Done when** random rules have taken the whole exam. Their score is the mark both methods must beat. Run by `python src/exam.py`, which saves every market and continues after a stop.
+
+The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023. The coin is loaded accordingly for each pattern.
 
 ## Step 5. GPU engine and speed
 
