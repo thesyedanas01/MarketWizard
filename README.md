@@ -58,6 +58,7 @@ python -m pytest                      # without the price data, only the tests t
 | [src/rules.py](src/rules.py) | the language rules are written in, and how a rule is traded and scored |
 | [src/exam.py](src/exam.py) | hidden patterns, the year-by-year test and the pass mark |
 | [src/network.py](src/network.py) | what the network sees, the mirror rule, and the first version, which memorised |
+| [src/reader.py](src/reader.py), [notebooks/reader.ipynb](notebooks/reader.ipynb) | the two-stage network, and the notebook that trains it on a GPU |
 | [research/](research) | trials and side checks behind the reports |
 | [tests/](tests) | lookahead, roll, profit and exam tests |
 
