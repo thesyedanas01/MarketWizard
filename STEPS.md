@@ -56,7 +56,7 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 ## Step 5. GPU engine and speed
 
-**First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 21 of 40 new practice markets at Sharpe 2, against 17 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
+**First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 41 of 80 new practice markets at Sharpe 2, against 35 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
 
 - **First run:** four reader sizes, 4,096 rules, seven fake markets, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). It measures the speed and answers the open question: does a larger reader see more?
 - The rule scorer rewritten for the GPU before step 9, which is the step that needs it.

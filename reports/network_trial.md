@@ -25,21 +25,23 @@ Compared on the same markets with the random rules of step 4 (1,500 rules per ma
 | | Network: average | Passed | Random rules: average | Passed |
 |---|---|---|---|---|
 | 40 markets used to choose one setting | 0.63 | 18 | 0.51 | 16 |
-| **40 new markets, nothing changed** | **0.69** | **21** | **0.60** | **17** |
+| 40 new markets, nothing changed (101 to 140) | 0.69 | 21 | 0.60 | 17 |
+| 40 more, nothing changed (201 to 240) | 0.67 | 20 | 0.63 | 18 |
+| **All 80 new markets** | **0.68** | **41** | **0.61** | **35** |
 
-- **The network is about level with random rules, perhaps slightly better.** On the new markets it gained 0.09, with an uncertainty (one standard error) of 0.05.
+- **The network is about level with random rules, perhaps slightly better.** On the 80 new markets it gained 0.06, with an uncertainty (one standard error) of 0.04. That can still be luck.
 - **Few false alarms:** 1 of 30 markets with nothing hidden passed.
 - **Not good enough yet.** About half of the patterns were found, and 80% are needed.
 
 ## 3. Where the strength is lost
 
-On the 40 new markets the last layer was also given the true answers instead of profits. That shows what the network can see at all.
+On the 80 new markets the last layer was also given the true answers instead of profits. That shows what the network can see at all.
 
 | | Average Sharpe | Passed |
 |---|---|---|
-| The pattern itself | 2.01 | |
-| What the network can see | 1.11 | 30 of 40 |
-| What it finds by itself | 0.69 | 21 of 40 |
+| The pattern itself | 1.98 | |
+| What the network can see | 1.09 | 56 of 80 |
+| What it finds by itself | 0.68 | 41 of 80 |
 
 **The larger loss is in seeing.** Even with the answers, this network would miss the 80%. It is small, imitated few rules, reproduced only 48% of what they do on an unseen market, and was only guaranteed the last two days of candles. The rest is lost in finding: telling what pays from luck, with only 3 to 13 years of days to learn from.
 
@@ -48,4 +50,4 @@ On the 40 new markets the last layer was also given the true answers instead of 
 - The network of step 6 is built in these two stages. The original plan, training everything on each market, is dropped.
 - The reader gets larger, sees 20 days, and imitates thousands of rules on many fake markets. This needs a GPU.
 - The exam becomes far cheaper: the reader is trained once, and only the small last layer is learned for each market and year.
-- Whether a larger reader sees enough is not known yet. That is the next thing to measure.
+- Whether a larger reader sees enough is not known yet. That is the next thing to measure, on markets 201 to 240, so every size can be compared with the numbers above.
