@@ -56,7 +56,7 @@ def exercises(folder, count=RULES, markets=MARKETS, workers=None):
     with Pool(workers) as pool:
         while len(rules) < count:  # rules that hardly ever trade teach nothing
             tries = [(len(rules) + i, random_rule(rng)) for i in range(max(64, count // 4))]
-            parts = [tries[i::workers] for i in range(workers)]
+            parts = [tries[i::2] for i in range(2)]  # always two, so the order is the same on every machine
             for part, active in zip(parts, pool.map(_active, parts)):
                 rules += [rule for (_, rule), a in zip(part, active) if a > 0.05]
             print(f"{min(len(rules), count)} of {count} rules written, {time.time() - begin:.0f} s", flush=True)

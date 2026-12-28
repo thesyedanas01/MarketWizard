@@ -69,3 +69,10 @@ def test_a_stopped_run_ends_the_same(tmp_path, monkeypatch):
         pass
     a, b = (reader.open_reader(tmp_path / f"{x}.pt", "cpu").state_dict() for x in ("whole", "parts"))
     assert all(torch.equal(a[k], b[k]) for k in a)
+
+
+def test_exercises_are_the_same_every_time(tmp_path):
+    for name, workers in (("a", 1), ("b", 2), ("c", 3)):
+        reader.exercises(tmp_path / name, count=24, markets=(), workers=workers)
+    a, b, c = (np.load(tmp_path / name / f"{reader.HELD_OUT}.npy") for name in "abc")
+    assert a.shape[1] == 24 and (a == b).all() and (a == c).all()
