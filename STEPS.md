@@ -8,11 +8,25 @@ What gets built, in what order, how big, and what has to be true before moving o
 
 ## Rules for the whole project
 
-1. **Fake markets until the lock.** The real market's direction is not looked at before step 11.
+1. **Fake markets until the lock.** The real market's direction is not looked at before step 11. One exception, in step 10: how accurately the network reads real candles, without any profit.
 2. **Size is measured, not guessed.** Every method is tried from small to very large on practice markets, and the results choose. This is how overfitting and underfitting are both avoided.
 3. **Practice and exam are kept apart.** Settings are chosen on practice patterns. The exam uses other patterns the method has never met.
 4. **A step is finished only when its "done when" is met.** No step is skipped because an earlier result looks good.
 5. **Every long run saves as it goes** and continues where it stopped.
+6. **Every experiment is written down**, also the failed ones. From the second version of the reader (step 5) on, they go into one list, `reports/experiments.md`. The more versions are tried, the better the best one looks by luck alone ([deflated Sharpe ratio](https://papers.ssrn.com/abstract=2460551)), so the number of tries is part of every result.
+7. **One change at a time,** on the same markets before and after. It stays only if the gain is larger than twice its uncertainty.
+
+## Why this is not trained like a language model
+
+| | Text | Our market data | What follows |
+|---|---|---|---|
+| Signal | the next word is often predictable | the next move is almost a coin flip | large networks learn noise first. Few numbers may be learned from profits |
+| Amount | trillions of words | 3,461 days | one-minute candles add rows, but not more days or market phases. Practice has to come from somewhere else |
+| Stability | grammar hardly changes | patterns fade, and traders react to them | learn again every year, test only on later years |
+| Size | larger is usually better | not known | size is measured (step 7) |
+| Checking | read the answer | luck looks like skill | exam with known answers, one locked test, a count of all tries |
+
+So the work is split as in other fields where data with answers is scarce: a large amount of practice without profits, then a small part learned from profits. For markets this is promising but not settled. [One study](https://arxiv.org/abs/2511.18578) of daily stock returns found that models pretrained on financial data did well and general ones did not. [Another](https://arxiv.org/abs/2606.27100) calls pretrained models useful when data is short, but not a reliable source of profit. Our exam decides.
 
 ## Overview
 
@@ -22,7 +36,7 @@ What gets built, in what order, how big, and what has to be true before moving o
 | 2 | Rule language and scorer | laptop | done |
 | 3 | First exam and a small check of it | laptop | done |
 | 4 | Full-size exam | laptop | done |
-| 5 | **GPU engine and speed measurement** | Colab | next |
+| 5 | **GPU engine, and a better reader** | laptop, Colab | running |
 | 6 | Build the neural network | laptop, Colab | |
 | 7 | Choose its type and size on practice markets | GPU | |
 | 8 | Neural network takes the exam | GPU | |
@@ -54,18 +68,33 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 **Result** ([report](reports/exam_random_rules.md)): random rules passed 1 of 200 markets with nothing hidden, and **45% of the markets with a Sharpe 2 pattern** (90 of 200). That is the mark to beat. Someone who knows the pattern passes all 200.
 
-## Step 5. GPU engine and speed
+## Step 5. GPU engine, and a better reader
 
 **First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 41 of 80 new practice markets at Sharpe 2, against 35 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
 
-- **First run:** four reader sizes, 4,096 rules, seven fake markets, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). It answers the open question: does a larger reader see more?
-- **Speed on a T4,** 5,000 training steps: tiny 6 minutes, small 25, medium 130, large about 10 hours. All four run on Kaggle in the background ([notebook](notebooks/reader_kaggle.ipynb)): large on one GPU, the others on the second.
+- **First version of the reader:** 4,096 rules, seven fake markets, four sizes, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). Tiny and small are trained as the score to improve on.
+- **Speed on a T4,** 5,000 training steps: tiny 6 minutes, small 25, medium 130, large about 10 hours. The final sizes run on Kaggle in the background ([notebook](notebooks/reader_kaggle.ipynb)): large on one GPU, the others on the second.
 - The rule scorer rewritten for the GPU before step 9, which is the step that needs it.
 - Tests that the GPU and the laptop give the same results.
 - Saving and resuming on Google Drive, tested by stopping a run on purpose.
 - Measured: time to train a reader (step 6) at every size, and rules scored per second.
 
-**Done when** results match and the total GPU time of steps 7 to 9 is written here.
+### The second version of the reader
+
+The first version has four weaknesses. They are dealt with before the larger sizes are trained, because every size would share them.
+
+| Weakness | Change |
+|---|---|
+| It may only notice what resembles its practice rules | Practice also includes recalling past candles, and imitating random mixes of past moves that no rule can express |
+| Real markets do not move like coin flips | Practice markets of several kinds: with trends, with reversals, with falls faster than rises |
+| The hidden patterns were thought up by us | Half of the patterns in practice tests are drawn by the computer. The exam of step 4 and its 45% stay as they are |
+| Detail inside the half hour is lost | The six 5-minute moves and volumes inside each candle are added. The fake markets turn them upside down together with their candle. Decisions stay half-hourly |
+
+- **Order:** a simple baseline first (the last layer directly on raw past moves, no network), then the four changes one by one, with the tiny size: about 6 minutes of training each.
+- **Judged on 160 practice markets,** which can show a difference in Sharpe ratio of about 0.05. The first version is measured on them too.
+- Medium and large wait until the changes are decided.
+
+**Done when** the GPU and the laptop give the same results, every change is kept or dropped for a written reason, and the total GPU time of steps 7 to 9 is written here.
 
 **The cost to expect.** The first plan needed 132,000 network trainings for the exam. Now each of the 10 networks is trained once, on fake markets. For each of the 1,200 markets it only reads the candles, and a small last layer is solved for each year. If the total is still too long: use Colab and Kaggle together, then a rented GPU, and only then fewer markets.
 
@@ -73,12 +102,12 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 It learns in two stages:
 
-1. **Reader.** Learns to read candles by imitating thousands of random rules on many scrambled markets. The rules are written at random and never chosen for profit, so this teaches it to notice things, not what to trade.
+1. **Reader.** Learns to read candles on many fake markets: by imitating thousands of random rules, and by the other practice tasks that step 5 keeps. None of them is chosen for profit, so this teaches it to notice things, not what to trade.
 2. **Decision.** The reader stays fixed. A small last layer learns from the profits of the target market which of the things it notices pay.
 
 | Part | Specification |
 |---|---|
-| Input per candle | open, high, low, close, volume of all three indices, and the time of day. Moves are divided by the recent typical candle size, volume by the usual volume at that time. No indicators |
+| Input per candle | open, high, low, close, volume of all three indices, and the time of day. Moves are divided by the recent typical candle size, volume by the usual volume at that time. The 5-minute moves and volumes inside the candle, if step 5 keeps them. No indicators |
 | Memory | the last 880 candles (20 trading days) |
 | Body | three candidates: **gated LSTM with input selection**, **xLSTM**, **LSTM with a patch transformer** |
 | Size | five candidates: about 50 thousand, 250 thousand, 1 million, 5 million and 20 million weights |
@@ -97,6 +126,8 @@ The three bodies are the leaders of a [2026 comparison of 16 designs](https://ar
 - 3 bodies x 5 sizes, then the number of rules to imitate, the number of fake markets and the width of the last layer.
 - On practice patterns of Sharpe 1, 1.5 and 2, since a real edge is more likely to be weak than strong.
 - In rounds: all candidates on a few practice markets, the weaker half drops out, the rest get more markets. The last two are compared on 200 practice markets.
+- **Three ways to learn from the target market,** compared on the same 40 markets at the tiny size: only the last layer learns, the whole network goes on learning after its practice, or everything is learned from that market alone. The one that finds the most is used.
+- How much older years count: all the same, or recent ones more.
 - For each candidate two numbers are compared: what it can **see** (the last layer is given the true answers) and what it **finds** by itself.
 
 | What we see | Meaning | Action |
@@ -107,7 +138,7 @@ The three bodies are the leaders of a [2026 comparison of 16 designs](https://ar
 
 If two sizes are equally good, the smaller one is taken.
 
-**Done when** one design is written down here with every setting, and it passes at least 80% of 200 new practice markets at Sharpe 2. Otherwise it does not take the exam yet.
+**Done when** one design is written down here with every setting, and it passes at least 80% of 200 new practice markets at Sharpe 2, used for nothing else before. Otherwise it does not take the exam yet.
 
 ## Step 8. The neural network takes the exam
 
@@ -139,6 +170,7 @@ Up to three versions. If one fails, the practice markets show why, and the next 
 
 - Code, settings and random starts committed, with a checksum of the data.
 - A full rehearsal of step 11 on a fake market.
+- **Can it read real candles?** Its answers to the practice tasks are checked on the real market up to 2023. Only the accuracy is computed, never a profit. If it is more than 0.05 below the accuracy on fake markets, the reader also practises on real candles from before 2013, and takes the exam again.
 - Only methods that passed the exam go on. If none passed, the project ends here with that finding.
 
 **Target: 10 February 2027.** That leaves about six weeks for steps 11 to 14 before the earliest deadline.
@@ -177,4 +209,7 @@ Long, short or flat for NQ, ES and YM, with confidence, the live record, the bac
 | There is no edge strong enough to find | The exam tells how strong an edge would have been noticed. That is a complete research result |
 | An edge exists but is smaller than costs | The model still counts as a success. The dashboard shows the result after costs, so nobody mistakes it for profit |
 | Not enough GPU time | Known after step 5, before anything depends on it |
+| The network learned to read fake markets only | Several kinds of practice markets, and the reading check in step 10 |
+| The real edge is of a kind nobody practised | Computer-drawn patterns, varied practice tasks, and rule evolution as a second, independent method. This risk cannot be removed completely |
+| An edge that works in one direction only | Harder to find, because an upside-down market must get the opposite answer. Kept on purpose: without it, a method could pass just because the market rose |
 | Edges change over the years | The method learns again every year, and two exam patterns fade or start late |
