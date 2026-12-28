@@ -2,10 +2,13 @@
 
 The rules are written at random and never chosen for profit, so they teach it to notice things, not what to trade.
 Afterwards it stays fixed, and a small last layer learns from the profits of a market which of the things it notices
-pay. Runs on a GPU (notebooks/reader.ipynb) or, slowly, without one.
+pay. Runs on a GPU (notebooks/) or, slowly, without one.
+
+python src/reader.py FOLDER PRACTICE MINUTES SIZE...   trains and tests these sizes, until the time is up
 """
 import json
 import os
+import sys
 import time
 from functools import partial
 from multiprocessing import Pool
@@ -283,3 +286,20 @@ def report(save, paths, out):
         return float(np.mean([r[name] for r in rows if name in r] or [np.nan]))
     return dict(markets=len(rows), pattern=mean("pattern"), sees=mean("sees"), sees_passed=mean("sees_passed"),
                 finds=mean("finds"), finds_passed=mean("finds_passed"))
+
+
+def run(folder, practice_folder, minutes, sizes, **changes):
+    """Train and test these sizes one after the other. What is unfinished when the time is up continues next time."""
+    folder, begin = Path(folder), time.time()
+    paths = sorted(Path(practice_folder).glob("[0-9]*[0-9].npz"))
+    for size in sizes:
+        if not (folder / f"{size}.json").exists():
+            left = minutes - (time.time() - begin) / 60
+            if left <= 0 or not imitate(size, folder / "exercises", folder / f"{size}.pt", left, **changes):
+                print(f"{size}: time is up. It continues from here in the next run", flush=True)
+                return
+        print(f"{size} finished:", report(folder / f"{size}.pt", paths, folder / f"{size}.json"), flush=True)
+
+
+if __name__ == "__main__":
+    run(sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4:])
