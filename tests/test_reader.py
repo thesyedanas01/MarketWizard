@@ -62,7 +62,7 @@ def test_a_stopped_run_ends_the_same(tmp_path, monkeypatch):
     monkeypatch.setattr(reader, "load", lambda seed: dated(80, seed))
     rng = np.random.default_rng(0)
     for seed in (1, reader.HELD_OUT):
-        np.save(tmp_path / f"{seed}.npy", rng.integers(-1, 2, (80 * SLOTS, 5)).astype(np.int8))
+        reader.write_held(tmp_path / f"{seed}.npz", rng.integers(-1, 2, (80 * SLOTS, 5)).astype(np.int8))
     small = dict(markets=(1,), steps=4, batch=2, days=2, warm=1, device="cpu")
     assert reader.imitate(TINY, tmp_path, tmp_path / "whole.pt", **small)
     while not reader.imitate(TINY, tmp_path, tmp_path / "parts.pt", minutes=0, **small):
@@ -71,8 +71,15 @@ def test_a_stopped_run_ends_the_same(tmp_path, monkeypatch):
     assert all(torch.equal(a[k], b[k]) for k in a)
 
 
+@no_data
+def test_positions_survive_being_packed(tmp_path):
+    held = np.random.default_rng(0).integers(-1, 2, (101, 7)).astype(np.int8)
+    reader.write_held(tmp_path / "x.npz", held)
+    assert (reader.read_held(tmp_path / "x.npz") == held).all()
+
+
 def test_exercises_are_the_same_every_time(tmp_path):
     for name, workers in (("a", 1), ("b", 2), ("c", 3)):
         reader.exercises(tmp_path / name, count=24, markets=(), workers=workers)
-    a, b, c = (np.load(tmp_path / name / f"{reader.HELD_OUT}.npy") for name in "abc")
+    a, b, c = (reader.read_held(tmp_path / name / f"{reader.HELD_OUT}.npz") for name in "abc")
     assert a.shape[1] == 24 and (a == b).all() and (a == c).all()

@@ -34,6 +34,22 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # Exercises: what random rules hold on fake markets
 
+def write_held(path, held):
+    """Long, flat or short needs two bits, and positions change rarely, so the file is about nine times smaller."""
+    part = path.with_suffix(".part.npz")
+    np.savez_compressed(part, bits=np.packbits(np.stack([held.T > 0, held.T < 0]), axis=-1), candles=len(held))
+    part.replace(path)
+
+
+def read_held(path):
+    """[candle, rule], 1 for long, -1 for short."""
+    with np.load(path) as f:
+        long, short = f["bits"]
+        held = np.unpackbits(long, axis=-1, count=int(f["candles"])).view(np.int8)
+        held -= np.unpackbits(short, axis=-1, count=int(f["candles"])).view(np.int8)
+    return np.ascontiguousarray(held.T)
+
+
 def _held(seed, rules):
     """Position of each rule on one of the indices, taken in turn: [candle, rule]."""
     desk = Desk(load(seed=seed))
@@ -49,7 +65,7 @@ def exercises(folder, count=RULES, markets=MARKETS, workers=None):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     workers = workers or os.cpu_count()
-    left = [seed for seed in (HELD_OUT, *markets) if not (folder / f"{seed}.npy").exists()]
+    left = [seed for seed in (HELD_OUT, *markets) if not (folder / f"{seed}.npz").exists()]
     if not left:
         return
     rng, begin, rules = np.random.default_rng(5), time.time(), []
@@ -64,8 +80,7 @@ def exercises(folder, count=RULES, markets=MARKETS, workers=None):
         for seed in left:
             parts = np.array_split(np.arange(count), workers)
             held = np.concatenate(pool.map(partial(_held, seed), [[rules[i] for i in p] for p in parts]), 1)
-            np.save(folder / "part.npy", held)
-            (folder / "part.npy").replace(folder / f"{seed}.npy")
+            write_held(folder / f"{seed}.npz", held)
             print(f"market {seed}: {time.time() - begin:.0f} s", flush=True)
 
 
@@ -113,7 +128,7 @@ def imitate(size, folder, save, minutes=None, markets=MARKETS, device=DEVICE, **
     s = {**SETTINGS, **changes}
     folder, save = Path(folder), Path(save)
     seeds = (*markets, HELD_OUT)
-    held = [torch.as_tensor(np.load(folder / f"{seed}.npy"), device=device) for seed in seeds]
+    held = [torch.as_tensor(read_held(folder / f"{seed}.npz"), device=device) for seed in seeds]
     data = [tensors(load(seed=seed), device)[0] for seed in seeds]
     power = held[0].float().pow(2).mean(0).clamp(min=0.01)  # so that every rule counts the same, however often it trades
     torch.manual_seed(s["seed"])
