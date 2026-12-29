@@ -12,10 +12,10 @@ no_data = pytest.mark.no_data
 TINY = dict(hidden=8, layers=2)
 
 
-@pytest.fixture(scope="module")
-def net():
+@pytest.fixture(scope="module", params=[False, True])
+def net(request):
     torch.manual_seed(0)
-    return reader.Reader(**TINY, rules=5).to(reader.DEVICE).eval()
+    return reader.Reader(**TINY, rules=5, look_back=request.param, width=6).to(reader.DEVICE).eval()
 
 
 @no_data
@@ -59,13 +59,14 @@ def test_the_last_layer_finds_what_pays():
 
 @no_data
 def test_a_stopped_run_ends_the_same(tmp_path, monkeypatch):
-    monkeypatch.setattr(reader, "load", lambda seed: dated(80, seed))
     rng = np.random.default_rng(0)
-    for seed in (1, reader.HELD_OUT):
+    for seed in (1, reader.HELD_OUT, reader.HELD_OUT + reader.LIVELY):
         reader.write_held(tmp_path / f"{seed}.npz", rng.integers(-1, 2, (80 * SLOTS, 5)).astype(np.int8))
+    monkeypatch.setitem(reader.SIZES, "test", TINY)
+    monkeypatch.setattr(reader, "fake", lambda seed: dated(80, seed % 1000))
     small = dict(markets=(1,), steps=4, batch=2, days=2, warm=1, device="cpu")
-    assert reader.imitate(TINY, tmp_path, tmp_path / "whole.pt", **small)
-    while not reader.imitate(TINY, tmp_path, tmp_path / "parts.pt", minutes=0, **small):
+    assert reader.imitate("test-days", tmp_path, tmp_path / "whole.pt", **small)
+    while not reader.imitate("test-days", tmp_path, tmp_path / "parts.pt", minutes=0, **small):
         pass
     a, b = (reader.open_reader(tmp_path / f"{x}.pt", "cpu").state_dict() for x in ("whole", "parts"))
     assert all(torch.equal(a[k], b[k]) for k in a)

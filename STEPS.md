@@ -72,8 +72,8 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 **First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 41 of 80 new practice markets at Sharpe 2, against 35 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
 
-- **First version of the reader:** 4,096 rules, seven fake markets, four sizes, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). **Result** ([list of experiments](reports/experiments.md)): tiny, small and medium see 1.07, 1.15 and 1.18, and find 0.63, 0.63 and 0.53. A larger network of the same kind is not the answer, so large waits for the second version.
-- **Speed on a T4,** 5,000 training steps: tiny 6 minutes, small 25, medium 130, large about 10 hours. The final sizes run on Kaggle in the background ([notebook](notebooks/reader_kaggle.ipynb)): large on one GPU, the others on the second.
+- **First version of the reader:** 4,096 rules, seven fake markets, four sizes, tested on 40 practice markets (`src/reader.py`). **Result** ([list of experiments](reports/experiments.md)): tiny, small and medium see 1.07, 1.15 and 1.18, and find 0.63, 0.63 and 0.53. A larger network of the same kind is not the answer, so large waits for the second version.
+- **Speed on a T4,** 5,000 training steps: tiny 6 minutes, small 25, medium 130, large about 10 hours. The final sizes run on Kaggle in the background, on two GPUs.
 - The rule scorer rewritten for the GPU before step 9, which is the step that needs it.
 - Tests that the GPU and the laptop give the same results.
 - Saving and resuming on Google Drive, tested by stopping a run on purpose.
@@ -92,6 +92,9 @@ The first version has four weaknesses. They are dealt with before the larger siz
 
 - **Baseline without a network:** done. The last layer directly on raw past moves finds 0.32, against 0.63 with the laptop network on the same markets.
 - **The last layer stays narrow** (128 numbers) at every size, so that a larger reader does not give it more to be fooled by.
+- **Where version 1 is nearly blind,** at every size: the same half hour on earlier days (sees 0.28 to 0.39), the three indices disagreeing (0.10 to 0.30) and unusually low volume (0.47 to 0.62). The seven other kinds: 1.03 to 1.90.
+- **First round** ([notebook](notebooks/reader_kaggle.ipynb), `src/drawn.py`): exercises drawn by the computer, a look back at the same half hour on the last five days, and livelier fake markets. Each alone, then all three. Tested on 160 practice markets with our patterns and 80 with drawn ones. The exercises come from the same generator as the drawn patterns, so gains on those 80 alone do not count.
+- **Second round:** the 5-minute detail. It needs hidden patterns that use it, otherwise no test could show whether it helps.
 - **Order:** the four changes one by one, with the tiny size: about 6 minutes of training each.
 - **Judged on 160 practice markets,** which can show a difference in Sharpe ratio of about 0.05. The first version is measured on them too.
 - Larger sizes wait until the changes are decided.

@@ -16,8 +16,23 @@ Every version tried since the first laptop trial, also the failed ones. All on f
 
 For comparison on markets 201-240: random rules find 0.63 and pass 45%. The laptop network of the [first trial](network_trial.md) sees 1.06, finds 0.67 and passes 50%.
 
+**Where version 1 is blind** (sees, 4 markets for each kind, 201-240)
+
+| Kind of pattern | Pattern itself | Tiny | Small | Medium |
+|---|---|---|---|---|
+| Disagree | 1.91 | 0.10 | 0.14 | 0.30 |
+| Same time on earlier days | 1.96 | 0.37 | 0.39 | 0.28 |
+| Quiet volume | 1.66 | 0.47 | 0.60 | 0.62 |
+| Pullback | 2.17 | 1.03 | 1.16 | 1.29 |
+| Busy market | 1.77 | 1.13 | 1.19 | 1.28 |
+| Yesterday | 1.77 | 1.24 | 1.29 | 1.42 |
+| Average | 1.73 | 1.33 | 1.38 | 1.40 |
+| Opening range | 2.29 | 1.51 | 1.76 | 1.67 |
+| Channel | 2.09 | 1.62 | 1.71 | 1.64 |
+| Money flow | 2.24 | 1.86 | 1.89 | 1.90 |
+
 **What this says so far**
 
-- **A larger network of the same kind is not the answer.** With 40 times the weights it sees a little more, 1.18 instead of 1.07, and finds no more.
+- **A larger network of the same kind is not the answer.** With 40 times the weights it sees a little more (+0.11, uncertainty 0.04) and finds less (-0.10, uncertainty 0.03).
 - **Seeing more only helps if the last layer does not grow with it.** More numbers to learn means more chances to be fooled by luck. This is an explanation that fits the results, not something tested on its own yet.
 - **Simple changes to the last layer do not help.** What is left is to teach the reader better, while keeping the last layer narrow.
