@@ -259,7 +259,7 @@ def _fill(want, can):
     for a in range(want.shape[2]):
         for d in range(len(want)):
             now = 0.0
-            for t in range(SLOTS):
+            for t in range(want.shape[1]):
                 if can[d, t, a]:
                     now = want[d, t, a]
                 held[d, t, a] = now

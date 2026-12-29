@@ -86,7 +86,7 @@ def test_a_candle_opens_at_its_first_trade():
     flat["volume"][at:at + 3] = 0
     x = tf.Timeframes(m)
     for name in ("5m", "4h", "1d", "1w"):
-        assert np.array_equal(x.now[name][at // tf.STEP][:, 0], flat["open"][at + (5 if name == "5m" else 3)]), name
+        assert np.array_equal(x.now[name][at // tf.STEP][:, 0], flat["open"][at + 3]), name
 
 
 @pytest.mark.no_data

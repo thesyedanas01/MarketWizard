@@ -17,7 +17,7 @@ from market import INDICES, PRICES, PROCESSED
 
 FILE = PROCESSED / "minutes.npz"
 MINUTES = market.SLOTS * market.LENGTH
-STEP = 10  # minutes between decisions. A fake market turns blocks of this length upside down
+STEP = 5  # minutes between decisions. A fake market turns blocks of this length upside down
 LAST = {"1m": 30, "5m": 24, "15m": 16, "1h": 24, "4h": 12, "1d": 20, "1w": 8}  # candles shown, the open one included
 SIZE = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240}
 USUAL = 20  # finished candles that say how large a candle normally is
@@ -142,7 +142,7 @@ def normal_volume(volume):
 
 
 class Timeframes:
-    """What is known at the end of every step: decision 0 is taken after the first ten minutes, and so on."""
+    """What is known at the end of every step: decision 0 is taken after the first five minutes, and so on."""
 
     def __init__(self, m, step=STEP):
         self.step, self.count = step, m["close"][..., 0].size // step

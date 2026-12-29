@@ -13,7 +13,7 @@ Two different things hold us back, and until now we worked on only one of them.
 
 No network, however large, can fix the second one. The first version of this plan wanted to add bonds, metals, currencies and energy. That is not possible: **only NQ, ES and YM are available.** So the extra evidence has to come from the one-minute data we already have.
 
-**The main change: decide every 10 minutes instead of every 30.** That gives 132 decisions a day instead of 44, so a smaller skill is enough to be proven.
+**The main change: decide every 5 minutes instead of every 30.** That gives 264 decisions a day instead of 44, so a smaller skill is enough to be proven.
 
 ## 2. What the outputs say
 
@@ -50,12 +50,12 @@ Sharpe ratio of the same small skill at different speeds ([measured](research/mo
 |---|---|---|---|---|---|---|
 | 30 minutes (now) | 44 | 0.23 | 0.59 | 1.17 | 2.34 | 51.7% |
 | 15 minutes | 88 | 0.33 | 0.83 | 1.65 | 3.31 | 51.2% |
-| **10 minutes** | **132** | **0.40** | **1.01** | **2.01** | **4.03** | **51.0%** |
-| 5 minutes | 264 | 0.57 | 1.42 | 2.84 | 5.67 | 50.7% |
+| 10 minutes | 132 | 0.40 | 1.01 | 2.01 | 4.03 | 51.0% |
+| **5 minutes** | **264** | **0.57** | **1.42** | **2.84** | **5.67** | **50.7%** |
 
-- **Being right 51% of the time** is worth Sharpe 1.2 at 30 minutes and 2.0 at 10 minutes. In our exam, random rules pass 7.5% of the patterns at Sharpe 1 and 45% at Sharpe 2.
+- **Being right 51% of the time** is worth Sharpe 1.2 at 30 minutes and 2.8 at 5 minutes. In our exam, random rules pass 7.5% of the patterns at Sharpe 1 and 45% at Sharpe 2.
 - **The exam does not get easier.** A Sharpe 2 pattern is as hard to find as before. What changes is how small a skill reaches Sharpe 2.
-- **The weak point:** the table assumes the same skill at every speed. Whether real 10-minute moves are as predictable as half-hourly ones is not known, and fake markets cannot tell. Only the real test can.
+- **The weak point:** the table assumes the same skill at every speed. Whether real 5-minute moves are as predictable as half-hourly ones is not known, and fake markets cannot tell. Only the real test can.
 
 ### Why not other ways
 
@@ -76,12 +76,13 @@ Sharpe ratio of the same small skill at different speeds ([measured](research/mo
 
 ## 4. What changes
 
-### A. A decision every 10 minutes
+### A. A decision every 5 minutes
 
-- **Why 10.** 5 minutes would give more decisions, but doubles the computing time again, and at that speed jumps between buying and selling price can look like a pattern. 15 minutes gains too little. The choice is made now, before any real result, and is not changed later.
+- **Why 5.** It gives the most decisions of the speeds we measured. 10 minutes was the first choice, because it needs half the computing time. The change was made on 29 December 2026, before any real result, and the speed is not changed after one.
+- **The price of it:** more computing time, and at this speed jumps between buying and selling price can look like a pattern. The one-minute wait below is the protection.
 - **Slower patterns are not lost.** A position can be held over many decisions, so what works over half an hour or a day can still be learned.
-- **Safety:** a position starts one full minute after the candle it was decided on, so a price that merely bounces back cannot be earned.
-- **Fake markets** turn each 10-minute candle upside down instead of each half hour. All tests against looking into the future are repeated at the new speed.
+- **Safety:** a position starts one full minute after the candle it was decided on, so a price that merely bounces back is much harder to earn. **Built and tested** (`src/crossed.py`).
+- **Fake markets** turn each 5-minute candle upside down instead of each half hour. All tests against looking into the future are repeated at the new speed.
 
 ### B. Seven candle sizes at once
 
@@ -96,8 +97,10 @@ At every decision the network sees the candles of all sizes as they stand at tha
 - **It is still raw data.** All sizes are built from the same one-minute candles. We do not tell the network which size matters or how they are linked. It adds no new evidence, but makes some patterns easier to see.
 - **The danger is the unfinished candle.** At 10:20 the day has no close yet. It is shown only as far as it has come, together with how far that is. Tests change everything after a decision and check that nothing the network sees changes. **Built and tested** (`src/timeframes.py`).
 - **It replaces the round with 5-minute detail** and most of the long memory.
-- **Practice and exam need patterns of this kind,** drawn by the computer, in which a large candle decides what small ones do. Without them no test could show whether the network notices such things.
-- **It has to earn its place.** It is compared with 10-minute candles only, on the same practice markets.
+- **Practice patterns of this kind are built** (`src/crossed.py`). A finished or still open large candle (15 minutes to 1 week) decides what happens next, alone or together with a small candle (1 minute to 1 hour). We chose the building blocks, such as "closed near its high" or "broke the candle before and came back". The computer draws the combination, the hours and the direction, so nothing says which of them is true in the real market.
+- **Checked:** 378 such patterns, followed through four fake markets with nothing hidden, had an average Sharpe ratio of 0.015, with an uncertainty of 0.016. So there is nothing to earn unless something was hidden.
+- **The exam gets its own patterns of this kind,** not these.
+- **It has to earn its place.** It is compared with 5-minute candles only, on the same practice markets.
 - **Weekly candles are context.** There are only about 700 weeks, so a pattern that lives in weeks alone can hardly be proven.
 
 ### C. The indices against each other
@@ -106,7 +109,7 @@ Half-hourly, the move of NQ against YM has almost no connection with the move of
 
 - **It is a second place where a pattern can live.** It is not more evidence for the same pattern.
 - The model already gives a separate position for each index, so it can trade this. But it was never practised, and "the indices disagree" is one of the blind spots.
-- So practice and exam get patterns that move one index against another.
+- So practice and exam get patterns that move one index against another. In practice, about three in ten of the drawn patterns do.
 
 ### D. The exam, rebuilt at the new speed
 
@@ -114,7 +117,7 @@ Same size, same strengths, same pass mark, new markets. The ten kinds of pattern
 
 ### E. The reader
 
-Round one is ready on Kaggle: practice drawn by the computer, a look back at earlier days, livelier markets. **It is still worth running.** It answers what to practise, and that does not depend on the speed. Then the change to 10 minutes and seven candle sizes. Larger sizes, including large, come at the end, always with 128 numbers for the last layer.
+Round one is ready on Kaggle: practice drawn by the computer, a look back at earlier days, livelier markets. **It is still worth running.** It answers what to practise, and that does not depend on the speed. Then the change to 5 minutes and seven candle sizes. Larger sizes, including large, come at the end, always with 128 numbers for the last layer.
 
 ### F. Rule evolution runs in parallel
 
@@ -122,15 +125,15 @@ It no longer waits for the network. It needs only the laptop's processor, takes 
 
 ### What it costs in time
 
-Rough, three times the measured half-hourly times. Seven candle sizes may add to it, which is measured first:
+Rough, six times the measured half-hourly times. It may turn out lower: with seven candle sizes the network sees everything it needs at each decision, so it does not have to read every candle in a row. This is measured first:
 
-| | 30 minutes | 10 minutes |
+| | 30 minutes | 5 minutes |
 |---|---|---|
-| Random rules, full exam, laptop | about 3 hours | about 9 hours, over night |
-| Train tiny, on a T4 | 6 minutes | about 20 minutes |
-| Small | 25 minutes | about 1.5 hours |
-| Medium | 2 hours | about 6.5 hours |
-| Large | about 10 hours | about 30 hours: several Kaggle sessions, or one week's allowance |
+| Random rules, full exam, laptop | about 3 hours | about 18 hours, over two nights |
+| Train tiny, on a T4 | 6 minutes | about 35 minutes |
+| Small | 25 minutes | about 2.5 hours |
+| Medium | 2 hours | about 13 hours, two Kaggle sessions |
+| Large | about 10 hours | about 60 hours: two weeks' allowance |
 
 Averaging ten networks is realistic up to small. Of medium and large only one to three can be trained.
 
@@ -138,9 +141,9 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 
 | When | What | Done when |
 |---|---|---|
-| until 3 January | Reader, round one, on Kaggle. 10-minute data and fake markets. Names for the indices in the rule language | the changes are kept or dropped, and all tests pass at the new speed |
+| until 3 January | Reader, round one, on Kaggle. 5-minute decisions, fake markets and practice patterns (done). Names for the indices in the rule language | the changes are kept or dropped, and all tests pass at the new speed |
 | until 8 January | New exam built, and taken by random rules | the new mark to beat is known, at most 5% false passes |
-| until 15 January | Reader at 10 minutes, with one candle size and with seven. First version of rule evolution | one reader design chosen on practice markets |
+| until 15 January | Reader at 5 minutes, with one candle size and with seven. First version of rule evolution | one reader design chosen on practice markets |
 | until 22 January | Sizes from tiny to large | one size chosen, and 80% of 200 new practice markets passed at Sharpe 2 |
 | until 5 February | Both methods take the exam | passed or not |
 | **10 February** | **Lock**, with a full rehearsal | |
@@ -153,14 +156,14 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 | The reader sees 1.4 or more after round one | go on as planned |
 | 1.2 to 1.4 | one more round on its practice |
 | below 1.2 | rule evolution becomes the main method, the network second |
-| At 10 minutes the reader finds clearly less than at 30, for patterns of the same Sharpe ratio | the reasons are looked for on practice markets once. If that does not help, we go back to 30 minutes |
+| At 5 minutes the reader finds clearly less than at 30, for patterns of the same Sharpe ratio | the reasons are looked for on practice markets once. If that does not help, we go back to 10, then 30 minutes, still before any real result |
 | A size is too slow for the free GPU time | the next smaller one is used |
 | No method passes the exam by 5 February | the real market is not touched. The result is the engine and its measured limits |
 
 ## 7. What can still go wrong
 
 - **There may be no pattern strong enough.** No plan changes that. This one makes the answer mean more: a "no" would then also cover smaller skills than before.
-- **Real skill may be smaller at 10 minutes than at 30.** Then the gain is smaller than the table says, or zero.
+- **Real skill may be smaller at 5 minutes than at 30.** Then the gain is smaller than the table says, or zero.
 - **Quick patterns are often too small to pay for trading.** Costs are not part of our goal, but the result after costs is still reported, and it will probably look worse than at 30 minutes.
 - **All evidence comes from one group of markets.** A pattern found here is shown for US stock indices only, and one unusual period counts fully.
 - **The limits in section 2 are simplified.** Real patterns resemble each other and fade. The numbers show the direction and rough size, not exact chances.
