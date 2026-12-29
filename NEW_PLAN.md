@@ -64,7 +64,7 @@ Sharpe ratio of the same small skill at different speeds ([measured](research/mo
 | Other markets | the best way on paper: our laptop network went from 14% to 48% passes with four independent fake markets ([test](research/breadth.py)). Not available to us |
 | Years before 2010 | not in our data |
 | Counting NQ, ES and YM as three | they are nearly one market, so this would only make us feel safer |
-| The indices against each other, such as NQ against YM | worth having, see section 4 B |
+| The indices against each other, such as NQ against YM | worth having, see section 4 C |
 
 ## 3. What stays
 
@@ -80,12 +80,27 @@ Sharpe ratio of the same small skill at different speeds ([measured](research/mo
 
 - **Why 10.** 5 minutes would give more decisions, but doubles the computing time again, and at that speed jumps between buying and selling price can look like a pattern. 15 minutes gains too little. The choice is made now, before any real result, and is not changed later.
 - **Slower patterns are not lost.** A position can be held over many decisions, so what works over half an hour or a day can still be learned.
-- **It also answers the lost detail.** The network now reads 10-minute candles. This replaces the planned round with 5-minute detail.
-- **Memory stays 20 days.** Reading them all in 10-minute candles means three times the work. So two designs are compared: everything in 10-minute candles, or half-hour candles for the long memory and 10-minute candles for the last hours.
 - **Safety:** a position starts one full minute after the candle it was decided on, so a price that merely bounces back cannot be earned.
 - **Fake markets** turn each 10-minute candle upside down instead of each half hour. All tests against looking into the future are repeated at the new speed.
 
-### B. The indices against each other
+### B. Seven candle sizes at once
+
+At every decision the network sees the candles of all sizes as they stand at that minute:
+
+| Size | 1 minute | 5 minutes | 15 minutes | 1 hour | 4 hours | 1 day | 1 week |
+|---|---|---|---|---|---|---|---|
+| Candles shown | 30 | 24 | 16 | 24 | 12 | 20 | 8 |
+| Reaches back | half an hour | 2 hours | 4 hours | about a day | 2 days | a month | 2 months |
+
+- **Why:** how a large candle opens, stretches and closes may affect the small ones. In one long row of small candles this is hard to notice. The same half hour on earlier days was one of the blind spots.
+- **It is still raw data.** All sizes are built from the same one-minute candles. We do not tell the network which size matters or how they are linked. It adds no new evidence, but makes some patterns easier to see.
+- **The danger is the unfinished candle.** At 10:20 the day has no close yet. It is shown only as far as it has come, together with how far that is. Tests change everything after a decision and check that nothing the network sees changes. **Built and tested** (`src/timeframes.py`).
+- **It replaces the round with 5-minute detail** and most of the long memory.
+- **Practice and exam need patterns of this kind,** drawn by the computer, in which a large candle decides what small ones do. Without them no test could show whether the network notices such things.
+- **It has to earn its place.** It is compared with 10-minute candles only, on the same practice markets.
+- **Weekly candles are context.** There are only about 700 weeks, so a pattern that lives in weeks alone can hardly be proven.
+
+### C. The indices against each other
 
 Half-hourly, the move of NQ against YM has almost no connection with the move of all three together (correlation -0.02), and it carries 0.56 of the risk of a single index.
 
@@ -93,21 +108,21 @@ Half-hourly, the move of NQ against YM has almost no connection with the move of
 - The model already gives a separate position for each index, so it can trade this. But it was never practised, and "the indices disagree" is one of the blind spots.
 - So practice and exam get patterns that move one index against another.
 
-### C. The exam, rebuilt at the new speed
+### D. The exam, rebuilt at the new speed
 
-Same size, same strengths, same pass mark, new markets. The ten kinds of pattern stay, two about one index against another are added, and random rules take it first. Their old 45% no longer counts, because it was measured at 30 minutes.
+Same size, same strengths, same pass mark, new markets. The ten kinds of pattern stay, two about one index against another and two about large candles deciding small ones are added, and random rules take it first. Their old 45% no longer counts, because it was measured at 30 minutes.
 
-### D. The reader
+### E. The reader
 
-Round one is ready on Kaggle: practice drawn by the computer, a look back at earlier days, livelier markets. **It is still worth running.** It answers what to practise, and that does not depend on the speed. Then the change to 10 minutes. Larger sizes, including large, come at the end, always with 128 numbers for the last layer.
+Round one is ready on Kaggle: practice drawn by the computer, a look back at earlier days, livelier markets. **It is still worth running.** It answers what to practise, and that does not depend on the speed. Then the change to 10 minutes and seven candle sizes. Larger sizes, including large, come at the end, always with 128 numbers for the last layer.
 
-### E. Rule evolution runs in parallel
+### F. Rule evolution runs in parallel
 
 It no longer waits for the network. It needs only the laptop's processor, takes the same exam, and is the second independent chance. It starts with the gap in the language: a rule must be able to name the index it means.
 
 ### What it costs in time
 
-Rough, three times the measured half-hourly times:
+Rough, three times the measured half-hourly times. Seven candle sizes may add to it, which is measured first:
 
 | | 30 minutes | 10 minutes |
 |---|---|---|
@@ -125,7 +140,7 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 |---|---|---|
 | until 3 January | Reader, round one, on Kaggle. 10-minute data and fake markets. Names for the indices in the rule language | the changes are kept or dropped, and all tests pass at the new speed |
 | until 8 January | New exam built, and taken by random rules | the new mark to beat is known, at most 5% false passes |
-| until 15 January | Reader at 10 minutes, both designs. First version of rule evolution | one reader design chosen on practice markets |
+| until 15 January | Reader at 10 minutes, with one candle size and with seven. First version of rule evolution | one reader design chosen on practice markets |
 | until 22 January | Sizes from tiny to large | one size chosen, and 80% of 200 new practice markets passed at Sharpe 2 |
 | until 5 February | Both methods take the exam | passed or not |
 | **10 February** | **Lock**, with a full rehearsal | |
@@ -138,7 +153,7 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 | The reader sees 1.4 or more after round one | go on as planned |
 | 1.2 to 1.4 | one more round on its practice |
 | below 1.2 | rule evolution becomes the main method, the network second |
-| At 10 minutes the reader finds clearly less than at 30, for patterns of the same Sharpe ratio | the design with half-hour memory is used. If that does not help either, we go back to 30 minutes |
+| At 10 minutes the reader finds clearly less than at 30, for patterns of the same Sharpe ratio | the reasons are looked for on practice markets once. If that does not help, we go back to 30 minutes |
 | A size is too slow for the free GPU time | the next smaller one is used |
 | No method passes the exam by 5 February | the real market is not touched. The result is the engine and its measured limits |
 
