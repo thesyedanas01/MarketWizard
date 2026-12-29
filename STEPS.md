@@ -13,7 +13,7 @@ What gets built, in what order, how big, and what has to be true before moving o
 3. **Practice and exam are kept apart.** Settings are chosen on practice patterns. The exam uses other patterns the method has never met.
 4. **A step is finished only when its "done when" is met.** No step is skipped because an earlier result looks good.
 5. **Every long run saves as it goes** and continues where it stopped.
-6. **Every experiment is written down**, also the failed ones. From the second version of the reader (step 5) on, they go into one list, `reports/experiments.md`. The more versions are tried, the better the best one looks by luck alone ([deflated Sharpe ratio](https://papers.ssrn.com/abstract=2460551)), so the number of tries is part of every result.
+6. **Every experiment is written down**, also the failed ones. They go into one [list](reports/experiments.md). The more versions are tried, the better the best one looks by luck alone ([deflated Sharpe ratio](https://papers.ssrn.com/abstract=2460551)), so the number of tries is part of every result.
 7. **One change at a time,** on the same markets before and after. It stays only if the gain is larger than twice its uncertainty.
 
 ## Why this is not trained like a language model
@@ -72,7 +72,7 @@ The strength is the Sharpe ratio of trading the pattern itself from 2013 to 2023
 
 **First, a small trial on the laptop** ([report](reports/network_trial.md)): done. A network that learns everything from one market memorises it, even with fewer than 10,000 weights. Splitting the job works better: first learn to read candles on fake markets, then learn only what pays. At laptop size this passed 41 of 80 new practice markets at Sharpe 2, against 35 for random rules. The main loss is in what so small a network can see. Steps 5 to 8 are changed accordingly.
 
-- **First version of the reader:** 4,096 rules, seven fake markets, four sizes, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). Tiny and small are trained as the score to improve on.
+- **First version of the reader:** 4,096 rules, seven fake markets, four sizes, tested on 40 practice markets (`src/reader.py`, [notebook](notebooks/reader.ipynb)). **Result** ([list of experiments](reports/experiments.md)): tiny, small and medium see 1.07, 1.15 and 1.18, and find 0.63, 0.63 and 0.53. A larger network of the same kind is not the answer, so large waits for the second version.
 - **Speed on a T4,** 5,000 training steps: tiny 6 minutes, small 25, medium 130, large about 10 hours. The final sizes run on Kaggle in the background ([notebook](notebooks/reader_kaggle.ipynb)): large on one GPU, the others on the second.
 - The rule scorer rewritten for the GPU before step 9, which is the step that needs it.
 - Tests that the GPU and the laptop give the same results.
@@ -90,9 +90,11 @@ The first version has four weaknesses. They are dealt with before the larger siz
 | The hidden patterns were thought up by us | Half of the patterns in practice tests are drawn by the computer. The exam of step 4 and its 45% stay as they are |
 | Detail inside the half hour is lost | The six 5-minute moves and volumes inside each candle are added. The fake markets turn them upside down together with their candle. Decisions stay half-hourly |
 
-- **Order:** a simple baseline first (the last layer directly on raw past moves, no network), then the four changes one by one, with the tiny size: about 6 minutes of training each.
+- **Baseline without a network:** done. The last layer directly on raw past moves finds 0.32, against 0.63 with the laptop network on the same markets.
+- **The last layer stays narrow** (128 numbers) at every size, so that a larger reader does not give it more to be fooled by.
+- **Order:** the four changes one by one, with the tiny size: about 6 minutes of training each.
 - **Judged on 160 practice markets,** which can show a difference in Sharpe ratio of about 0.05. The first version is measured on them too.
-- Medium and large wait until the changes are decided.
+- Larger sizes wait until the changes are decided.
 
 **Done when** the GPU and the laptop give the same results, every change is kept or dropped for a written reason, and the total GPU time of steps 7 to 9 is written here.
 
