@@ -41,6 +41,8 @@ LIVELY = 100  # added to a seed for a livelier market
 WARM = 20  # days read before an answer counts
 SETTINGS = dict(steps=5000, batch=32, days=20, warm=10, rate=2e-3, decay=1e-4, seed=0)
 SHRINK = 1.0  # how strongly the last layer is held back. Chosen on practice markets 1 to 40
+FIRMER = 10.0  # the same for limited profits. Chosen on 601 to 640, confirmed on 641 to 680
+OWN = 0.3  # how much of `habits` is left open for directions that no fake market needed. Chosen and confirmed there too
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
@@ -280,9 +282,45 @@ def features(net, m, chunk=20, batch=16):
     return out[:-1], np.vstack([usual[:1], usual[:-1]])
 
 
-def decide(seen, goal, years, shrink=SHRINK):
+def limited(m):
+    """What each candle pays if held long, at most one usual candle of that time of day, so that a few large ones do
+    not drown out all others. Usual is the mean size over the 20 days before."""
+    after = np.concatenate([m["open"][:, 1:], m["close"][:, -1:]], 1)
+    usual = np.vstack([(x := inputs(m)[3])[:1], x[:-1]])
+    pays = (np.where(m["can"], after - m["open"], 0).reshape(-1, 3) / usual).mean(1).reshape(-1, SLOTS)
+    total = np.cumsum(np.vstack([np.zeros((1, SLOTS)), np.abs(pays)]), 0)
+    day = np.arange(len(pays))
+    first = np.maximum(day - 20, 0)
+    size = (total[day] - total[first]) / np.maximum(day - first, 1)[:, None]
+    size[0] = 1.0  # nothing to compare with yet
+    return np.clip(pays / np.maximum(size, 0.02), -1, 1).ravel()
+
+
+def habits(net, paths, own=OWN):
+    """Which mixtures of the reader's numbers patterns tend to need, learned from fake markets whose answer is known.
+
+    Returns a matrix for `decide`. These markets must be of another kind than those the method is tested on.
+    """
+    needed = []
+    for path in paths:
+        with np.load(path) as f:
+            m = {k: f[k] for k in f.files}
+        side = torch.as_tensor(m.pop("side").ravel(), dtype=torch.float64)
+        end = exam.splits(m["days"])[-1][0] * SLOTS
+        seen = features(net, m)[0][:end].cpu().double()
+        square = seen.T @ seen
+        w = torch.linalg.solve(square + 1e-3 * square.trace() / len(square) * torch.eye(len(square), dtype=torch.float64), seen.T @ side[:end])
+        needed.append(w / (w @ square @ w / end).sqrt())
+    needed = torch.stack(needed)
+    spread = needed.T @ needed / len(needed)
+    return torch.linalg.cholesky(spread + own * spread.trace() / len(spread) * torch.eye(len(spread), dtype=torch.float64))
+
+
+def decide(seen, goal, years, shrink=SHRINK, habit=None):
     """The position for every candle of the traded years. For each year the last layer learns from the days before it."""
     width = seen.shape[1]
+    turn = torch.eye(width, dtype=torch.float64) if habit is None else habit
+    turn = turn.to(seen.device)
     goal = torch.as_tensor(goal, device=seen.device, dtype=torch.float64)
     square = torch.zeros(width, width, device=seen.device, dtype=torch.float64)
     answer, done, out = torch.zeros(width, device=seen.device, dtype=torch.float64), 0, np.zeros(len(seen))
@@ -292,8 +330,9 @@ def decide(seen, goal, years, shrink=SHRINK):
             square += x.T @ x
             answer += x.T @ goal[new]
         done = start
-        hold = shrink * square.trace() / width * torch.eye(width, device=seen.device, dtype=torch.float64)
-        w = torch.linalg.solve(square + hold, answer)
+        turned = turn.T @ square @ turn
+        hold = shrink * turned.trace() / width * torch.eye(width, device=seen.device, dtype=torch.float64)
+        w = turn @ torch.linalg.solve(turned + hold, turn.T @ answer)
         usual = (w @ square @ w / (start * SLOTS)).sqrt() + 1e-30
         now = seen[start * SLOTS:end * SLOTS].double() @ w / (2 * usual)
         out[start * SLOTS:end * SLOTS] = now.clamp(-1, 1).cpu().numpy()

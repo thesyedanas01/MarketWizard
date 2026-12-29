@@ -20,6 +20,13 @@ Every version tried since the first laptop trial, also the failed ones. All on f
 | 14 | 29 Dec 2026 | Half of the fake markets livelier | 301-460 | 1.00 (-0.003, 0.011) | 0.56 (+0.001, 0.008) | 41% | dropped: no gain. The test markets were not lively, so this does not show whether it would help on such markets |
 | 15 | 29 Dec 2026 | 12, 13 and 14 together | 301-460 | 1.18 (+0.167, 0.032) | 0.58 (+0.025, 0.022) | 44% | sees more, does not clearly find more |
 | 16 | 29 Dec 2026 | Random rules (0.63, 45%) and reader 3 (0.63, 50%) traded together, equal risk ([script](../research/together.py)) | 201-240 | | 0.69 (+0.065, uncertainty 0.025, against the network) | 52% | small gain, kept for the end |
+| 17 | 30 Dec 2026 | Reader 15, last layer lets faint signals through (all directions scaled alike, 4 degrees) | 601-640 | 1.23 | 0.63 before, 0.45 at the full degree | 45%, 30% | dropped, the guess was wrong |
+| 18 | 30 Dec 2026 | Reader 15, profits scaled by the usual size at that time of day | 601-640 | | 0.63 against 0.63 | 42% against 45% | no gain alone |
+| 19 | 30 Dec 2026 | **Reader 15, one candle counts at most as much as a usual one, and the last layer is held back more.** Chosen among 25 versions on 601-640 | 641-680, untouched | 1.18 | 0.67 against 0.53 (+0.136, uncertainty 0.043) | 50% against 38% | **kept** |
+| 20 | 30 Dec 2026 | **19, and the last layer knows from 120 other fake markets which directions patterns tend to need.** Learned from computer-drawn patterns, tested on ours. Chosen among 12 versions on 601-640 | 641-680, untouched | 1.18 | 0.73 against 0.67 (+0.058, 0.018) | 57% against 50% | **kept** |
+| 21 | 30 Dec 2026 | Random rules chosen by limited profits as in 19 | 641-680 | | 0.56 against 0.49 (+0.078, 0.039) | 45% against 30% | the fair mark to compare 20 with |
+| 22 | 30 Dec 2026 | 20 and 21 traded together | 641-680 | | 0.69 against 0.73 | 57% against 57% | no gain any more |
+| 23 | 30 Dec 2026 | 20 on 60 markets with nothing hidden | 900-959 | | 0.00, uncertainty 0.04 | 0 of 60 | no false passes |
 
 **The same readers on 80 patterns drawn by the computer** (d1-d80). The exercises of 12 and 15 come from the same generator, so their gains here do not count on their own.
 
@@ -55,5 +62,8 @@ For comparison on markets 201-240: random rules find 0.63 and pass 45%. The lapt
 - **Better practice makes it see more, but hardly find more** (11 to 15). About three quarters of the gain in seeing comes from one kind of pattern, the same time on earlier days: 0.13 before, 1.35 after. Quiet volume went from 0.59 to 0.90. Disagree is still nearly invisible, 0.40 to 0.49.
 - **The main loss is now between seeing and finding.** The reader could reach 1.18 on markets 301-460 and reaches 0.58.
 - **Rules and the network fail on the same markets** (16): the link between their results, market by market, is 0.88. Together they find 0.94 on average on seven kinds of pattern and 0.12 on the other three: same time on earlier days, quiet volume and disagree.
-- **Sees and finds are not measured alike.** For "sees" the last layer is hardly held back, for "finds" strongly. What the reader notices only faintly can therefore count as seen and still be impossible to find. This may be why 4, 5 and 15 see more and do not find more. Not tested yet.
-- **Simple changes to the last layer do not help.** What is left is a better way to learn what pays.
+- **Sees and finds are not measured alike.** For "sees" the last layer is hardly held back, for "finds" strongly. What the reader notices only faintly can therefore count as seen and still be impossible to find. Tested in 17: this explains only a small part of the gap. Letting faint signals through makes finding worse.
+- **A few very large candles used to drown out the rest** (18 to 20). With limited profits and what other fake markets taught it, the same reader passes 60% instead of 41% on markets 601-680, without new training. The uncertainty of such a pass rate is about 5 points.
+- **The network is now ahead of random rules** on the same markets: 0.73 against 0.56 (+0.162, uncertainty 0.067), both with limited profits.
+- **A caution about 19.** In fake markets a pattern is as often right on small candles as on large ones. If a real edge lives mainly in the largest moves, limiting them hides part of it. The pass mark always uses the full, unlimited profit.
+- **Earlier changes to the last layer (1, 2, 7, 8, 9) did not help.** They changed how it weighs its inputs, not how noisy its goal is.

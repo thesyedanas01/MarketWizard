@@ -84,3 +84,23 @@ def test_exercises_are_the_same_every_time(tmp_path):
         reader.exercises(tmp_path / name, count=24, markets=(), workers=workers)
     a, b, c = (reader.read_held(tmp_path / name / f"{reader.HELD_OUT}.npz") for name in "abc")
     assert a.shape[1] == 24 and (a == b).all() and (a == c).all()
+
+
+@no_data
+def test_limited_profits_use_only_earlier_days_and_have_a_limit():
+    m = dated(60)
+    x = reader.limited(m)
+    other = {k: v.copy() if k in ("open", "high", "low", "close") else v for k, v in m.items()}
+    for name in ("open", "high", "low", "close"):
+        other[name][40:] = other[name][40:] * 3 - 1
+    assert np.array_equal(reader.limited(other)[:40 * SLOTS - 1], x[:40 * SLOTS - 1])
+    assert np.abs(x).max() == 1 and (np.abs(x) < 1).mean() > 0.3
+    assert np.allclose(reader.limited(flip(m, -np.ones(m["close"].size // 3)))[SLOTS:], -x[SLOTS:], atol=1e-6)
+
+
+@no_data
+def test_habits_that_treat_all_directions_alike_change_nothing():
+    rng = np.random.default_rng(0)
+    seen, goal = torch.as_tensor(rng.normal(size=(200 * SLOTS, 6)), dtype=torch.float32), rng.normal(size=200 * SLOTS)
+    plain = reader.decide(seen, goal, [(100, 200)])
+    assert np.allclose(plain, reader.decide(seen, goal, [(100, 200)], habit=3 * torch.eye(6, dtype=torch.float64)), atol=1e-6)

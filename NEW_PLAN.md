@@ -166,6 +166,8 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 - **The network goes on as the second one.** It keeps the computer-drawn exercises and the look back at earlier days. A daily candle does not show the same time on earlier days, so the look back is added to the seven candle sizes. The livelier markets are dropped.
 - **Its next problem is finding, not seeing.** The next idea to test is the one held back in [STEPS.md](STEPS.md), step 8: let the last stage practise on many fake markets with hidden patterns, so that it learns how to discover.
 
+**Update, 30 December 2026** ([experiments 17 to 23](reports/experiments.md)): the cause of the gap was mostly luck in the profits, and part of it could be removed without new training. One candle now counts at most as much as a usual one, and the last layer starts from what 120 other fake markets taught it. On 80 practice markets the same reader finds 0.77 instead of 0.58 and passes **60% instead of 41%**. None of 60 markets with nothing hidden passed. The goal remains 80%, which needs about 0.93. Both ideas are used from now on, the limited profits also for the rules.
+
 ## 7. What can still go wrong
 
 - **There may be no pattern strong enough.** No plan changes that. This one makes the answer mean more: a "no" would then also cover smaller skills than before.
