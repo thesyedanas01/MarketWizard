@@ -160,6 +160,12 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 | A size is too slow for the free GPU time | the next smaller one is used |
 | No method passes the exam by 5 February | the real market is not touched. The result is the engine and its measured limits |
 
+**Result of round one** (29 December 2026, [experiments 11 to 15](reports/experiments.md)): the best reader sees **1.18**, just below 1.2, and finds 0.58, hardly more than before (0.56). So the third row applies, as fixed in advance:
+
+- **Rule evolution becomes the main method** and is built first.
+- **The network goes on as the second one.** It keeps the computer-drawn exercises and the look back at earlier days. A daily candle does not show the same time on earlier days, so the look back is added to the seven candle sizes. The livelier markets are dropped.
+- **Its next problem is finding, not seeing.** The next idea to test is the one held back in [STEPS.md](STEPS.md), step 8: let the last stage practise on many fake markets with hidden patterns, so that it learns how to discover.
+
 ## 7. What can still go wrong
 
 - **There may be no pattern strong enough.** No plan changes that. This one makes the answer mean more: a "no" would then also cover smaller skills than before.

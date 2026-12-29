@@ -14,6 +14,21 @@ Every version tried since the first laptop trial, also the failed ones. All on f
 | 8 | 29 Dec 2026 | Trust mostly the imitated rules with the strongest evidence (4 strengths) | 1-20 | | 0.39 to 0.44 against 0.53 | 5 to 6 against 9 of 20 | dropped |
 | 9 | 29 Dec 2026 | Average of 8 and the plain last layer (2 strengths) | 1-20 | | 0.50, 0.51 against 0.53 | 8, 9 against 9 of 20 | dropped |
 | 10 | 29 Dec 2026 | Learn from four independent markets that share the pattern, and trade all four. **Strength 1**, laptop network | 501-540 | | 0.62 against 0.19 | 48% against 14% | largest gain so far, but other markets are not available to us. [NEW_PLAN.md](../NEW_PLAN.md) uses more decisions a day instead |
+| 11 | 29 Dec 2026 | Tiny reader again, unchanged, on more markets | 301-460 | 1.01 | 0.56 | 42% | the version to compare 12 to 15 with |
+| 12 | 29 Dec 2026 | Half of the exercises drawn by the computer | 301-460 | 1.07 (+0.064, uncertainty 0.014) | 0.57 (+0.016, 0.011) | 42% | kept: sees more |
+| 13 | 29 Dec 2026 | A look back at the same half hour on the last five days | 301-460 | 1.08 (+0.074, 0.023) | 0.56 (+0.004, 0.016) | 41% | kept: sees more |
+| 14 | 29 Dec 2026 | Half of the fake markets livelier | 301-460 | 1.00 (-0.003, 0.011) | 0.56 (+0.001, 0.008) | 41% | dropped: no gain. The test markets were not lively, so this does not show whether it would help on such markets |
+| 15 | 29 Dec 2026 | 12, 13 and 14 together | 301-460 | 1.18 (+0.167, 0.032) | 0.58 (+0.025, 0.022) | 44% | sees more, does not clearly find more |
+
+**The same readers on 80 patterns drawn by the computer** (d1-d80). The exercises of 12 and 15 come from the same generator, so their gains here do not count on their own.
+
+| Reader | Sees | Finds | Passed |
+|---|---|---|---|
+| 11, unchanged | 0.80 | 0.36 | 29% |
+| 12, drawn exercises | 0.93 (+0.132, uncertainty 0.028) | 0.46 (+0.105, 0.017) | 36% |
+| 13, look back | 0.92 (+0.116, 0.043) | 0.43 (+0.076, 0.029) | 30% |
+| 14, lively | 0.82 (+0.014, 0.019) | 0.37 (+0.012, 0.012) | 30% |
+| 15, all | 1.17 (+0.365, 0.056) | 0.53 (+0.171, 0.036) | 39% |
 
 For comparison on markets 201-240: random rules find 0.63 and pass 45%. The laptop network of the [first trial](network_trial.md) sees 1.06, finds 0.67 and passes 50%.
 
@@ -36,4 +51,6 @@ For comparison on markets 201-240: random rules find 0.63 and pass 45%. The lapt
 
 - **A larger network of the same kind is not the answer.** With 40 times the weights it sees a little more (+0.11, uncertainty 0.04) and finds less (-0.10, uncertainty 0.03).
 - **Seeing more only helps if the last layer does not grow with it.** More numbers to learn means more chances to be fooled by luck. This is an explanation that fits the results, not something tested on its own yet.
-- **Simple changes to the last layer do not help.** What is left is to teach the reader better, while keeping the last layer narrow.
+- **Better practice makes it see more, but hardly find more** (11 to 15). About three quarters of the gain in seeing comes from one kind of pattern, the same time on earlier days: 0.13 before, 1.35 after. Quiet volume went from 0.59 to 0.90. Disagree is still nearly invisible, 0.40 to 0.49.
+- **The main loss is now between seeing and finding.** The reader could reach 1.18 on markets 301-460 and reaches 0.58.
+- **Simple changes to the last layer do not help.** What is left is a better way to learn what pays.
