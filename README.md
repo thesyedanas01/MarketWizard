@@ -28,6 +28,7 @@ real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a
 
 **No edge has been claimed or tested yet in this phase.** In the [full-size exam](reports/exam_random_rules.md), a simple search among random rules found a strong hidden pattern in 45% of 200 markets and raised one false alarm in 200 empty ones. Both AI methods have to beat that, and need 80% to reach the real market.
 
+- [NEW_PLAN.md](NEW_PLAN.md): what the results so far say, and what changes because of them
 - [STEPS.md](STEPS.md): every step, its size, and what must be true before the next one
 - [DISCOVERY.md](DISCOVERY.md): the design and the reasons for it
 

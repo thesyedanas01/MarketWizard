@@ -2,6 +2,8 @@
 
 What gets built, in what order, how big, and what has to be true before moving on. The reasons behind the design are in [DISCOVERY.md](DISCOVERY.md).
 
+**Since 29 December 2026, [NEW_PLAN.md](NEW_PLAN.md) changes steps 5 to 11:** more independent markets, a second exam, and rule evolution in parallel. Where the two differ, it counts.
+
 **Goal:** an AI that finds its own edge in raw price and volume of NQ, ES and YM, proves it on years it has not seen, then runs live.
 
 **Success:** a model that says long or short with a confidence score, passes the test on unseen years, and is right more often when it is more confident. Trading costs are not part of the goal. The result after costs is reported next to it.

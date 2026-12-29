@@ -13,6 +13,7 @@ Every version tried since the first laptop trial, also the failed ones. All on f
 | 7 | 29 Dec 2026 | Last layer on the 8, 16, 32 or 64 strongest directions only | 1-20 | | 0.43, 0.47, 0.49, 0.53 against 0.53 | 6, 6, 8, 9 against 9 of 20 | dropped |
 | 8 | 29 Dec 2026 | Trust mostly the imitated rules with the strongest evidence (4 strengths) | 1-20 | | 0.39 to 0.44 against 0.53 | 5 to 6 against 9 of 20 | dropped |
 | 9 | 29 Dec 2026 | Average of 8 and the plain last layer (2 strengths) | 1-20 | | 0.50, 0.51 against 0.53 | 8, 9 against 9 of 20 | dropped |
+| 10 | 29 Dec 2026 | Learn from four independent markets that share the pattern, and trade all four. **Strength 1**, laptop network | 501-540 | | 0.62 against 0.19 | 48% against 14% | largest gain so far, basis of [NEW_PLAN.md](../NEW_PLAN.md) |
 
 For comparison on markets 201-240: random rules find 0.63 and pass 45%. The laptop network of the [first trial](network_trial.md) sees 1.06, finds 0.67 and passes 50%.
 
