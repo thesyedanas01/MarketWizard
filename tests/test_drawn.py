@@ -29,6 +29,14 @@ def test_sides_use_only_the_past():
 
 
 @no_data
+def test_the_fast_way_gives_the_same_sides():
+    m, some = dated(60, first="2016-01-04"), patterns(120, seed=4)
+    x, rows = drawn._views(m), np.arange(0, 60 * SLOTS, 3)
+    fast = np.stack([drawn._follow(rows, *x, *p.values(), SLOTS) for p in some], 1)
+    assert (fast == drawn.held(some, m)[rows]).mean() > 0.9999
+
+
+@no_data
 def test_an_upside_down_market_turns_the_sides():
     m, some = dated(60, first="2016-01-04"), patterns(80)
     a, b = drawn.held(some, m), drawn.held(some, flip(m, -np.ones(m["close"].size // 3)))

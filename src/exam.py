@@ -214,8 +214,8 @@ def _sizes(m):
     return points, (points * (c - before), up, down, points * (o - before), busy, points[:, None] * each)
 
 
-def hide(m, pattern, edge, seed, numbers=None):
-    """A fake market with a pattern in it, and the answer: the side the pattern was on, [day, candle].
+def signs(m, pattern, edge, seed, numbers=None):
+    """Which candles to turn upside down (-1) to hide a pattern, and the side the pattern was on, [candle].
 
     numbers: the pattern's settings. Without them, practice patterns draw their own from the seed.
     """
@@ -224,7 +224,13 @@ def hide(m, pattern, edge, seed, numbers=None):
     numbers = numbers or settings(pattern, seed)
     loaded = edge * np.repeat(level(pattern, m["days"]), SLOTS)
     way, side = _directions(KINDS.index(pattern), *numbers.values(), *sizes, coin, loaded)
-    return flip(m, way * points), side.reshape(-1, SLOTS)
+    return way * points, side
+
+
+def hide(m, pattern, edge, seed, numbers=None):
+    """A fake market with a pattern in it, and the answer: the side the pattern was on, [day, candle]."""
+    sign, side = signs(m, pattern, edge, seed, numbers)
+    return flip(m, sign), side.reshape(-1, SLOTS)
 
 
 def follow(side):

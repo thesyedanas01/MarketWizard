@@ -90,8 +90,8 @@ At every decision the network sees the candles of all sizes as they stand at tha
 
 | Size | 1 minute | 5 minutes | 15 minutes | 1 hour | 4 hours | 1 day | 1 week |
 |---|---|---|---|---|---|---|---|
-| Candles shown | 30 | 24 | 16 | 24 | 12 | 20 | 8 |
-| Reaches back | half an hour | 2 hours | 4 hours | about a day | 2 days | a month | 2 months |
+| Candles shown | 30 | 36 | 32 | 48 | 24 | 20 | 8 |
+| Reaches back | half an hour | 3 hours | 8 hours | 2 days | 4 days | a month | 2 months |
 
 - **Why:** how a large candle opens, stretches and closes may affect the small ones. In one long row of small candles this is hard to notice. The same half hour on earlier days was one of the blind spots.
 - **It is still raw data.** All sizes are built from the same one-minute candles. We do not tell the network which size matters or how they are linked. It adds no new evidence, but makes some patterns easier to see.
@@ -167,6 +167,32 @@ Averaging ten networks is realistic up to small. Of medium and large only one to
 - **Its next problem is finding, not seeing.** The next idea to test is the one held back in [STEPS.md](STEPS.md), step 8: let the last stage practise on many fake markets with hidden patterns, so that it learns how to discover.
 
 **Update, 30 December 2026** ([experiments 17 to 23](reports/experiments.md)): the cause of the gap was mostly luck in the profits, and part of it could be removed without new training. One candle now counts at most as much as a usual one, and the last layer starts from what 120 other fake markets taught it. On 80 practice markets the same reader finds 0.77 instead of 0.58 and passes **60% instead of 41%**. None of 60 markets with nothing hidden passed. The goal remains 80%, which needs about 0.93. Both ideas are used from now on, the limited profits also for the rules.
+
+**Order of work, decided on 30 December 2026:** the network first, rule evolution second. The rule above put them the other way round when the network was stuck at the level of random rules. It is now ahead of them on the same markets. The exam and its marks stay the same.
+
+### Mistakes so far, and what was changed
+
+| Mistake | How it was noticed | Change |
+|---|---|---|
+| One network learned everything from one market | about 10 on learned years, about 0 on unseen ones | learn to read on fake markets first, then only a small last layer from profits |
+| Size was expected to solve it | 40 times the weights saw a little more and found less | first fix what limits it, then grow |
+| Better reading was expected to turn into profit | sees +0.17, finds +0.03 | the last layer was examined on its own |
+| Faint signals were believed to be wiped out | letting them through made it worse | dropped |
+| A few very large candles decided what was learned | limiting them gained 0.13 on 40 untouched markets | every candle counts at most as much as a usual one |
+| Every market was started from nothing | what 120 other fake markets needed gained 0.06 more | the last layer starts from that experience |
+| Patterns that move one index against another could not be traded at all | the network had one answer for all three | the last layer now has a second part for this |
+
+### The next run
+
+`notebooks/seven_kaggle.ipynb` trains five readers with all of this: three sizes, one that sees 5-minute candles only, and one that reads candle by candle.
+
+| If | Then |
+|---|---|
+| Seven sizes find more than 5-minute candles only (more than twice the uncertainty) | they stay. Otherwise the simpler one is used |
+| A larger size finds more | the next one up is tried. If not, the smallest good one is used |
+| The best reader passes 80% of the patterns it never practised | it takes the new exam |
+| 60% to 80% | more fake markets for its experience, and several readers averaged |
+| Below 60%, which half-hour decisions already reach | the reasons are looked for once. If that does not help, back to slower decisions |
 
 ## 7. What can still go wrong
 

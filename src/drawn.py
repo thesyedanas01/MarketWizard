@@ -46,15 +46,15 @@ def draw(rng):
 
 
 @nb.njit(cache=True)
-def _play(x, busy, size, lags, weights, series, combine, a, b, unusual, gate, first, last, hold, sign, coin, edge, way):
+def _play(x, busy, size, lags, weights, series, combine, a, b, unusual, gate, first, last, hold, sign, coin, edge, way, slots=SLOTS):
     """The side of the pattern in every candle. Where edge is not negative, the market is made up along the way."""
     n = len(x)
     side, event = np.zeros(n), np.zeros(n)
     s, q = np.zeros(3), np.zeros(3)
     longest = lags[-1] + 1
     for k in range(n):
-        t = k % SLOTS
-        if k > max(longest, 5 * SLOTS) and first <= t < last:
+        t = k % slots
+        if k > max(longest, 5 * slots) and first <= t < last:
             e = k - 1  # the last finished candle
             open_ = gate == 0 or (gate == 1 and busy[e] > 0.3) or (gate == 2 and busy[e] < -0.3) \
                 or (gate == 3 and size[e] > 1.4) or (gate == 4 and size[e] < 0.6)
@@ -88,6 +88,42 @@ def _play(x, busy, size, lags, weights, series, combine, a, b, unusual, gate, fi
     return side
 
 
+@nb.njit(cache=True)
+def _follow(rows, x, busy, size, lags, weights, series, combine, a, b, unusual, gate, first, last, hold, sign, slots):
+    """The sides of _play in these candles only, for a market that stays as it is."""
+    side = np.zeros(len(rows), np.int8)
+    s, q = np.zeros(3), np.zeros(3)
+    longest = max(lags[-1] + 1, 5 * slots)
+    for r in range(len(rows)):
+        t = rows[r] % slots
+        for back in range(min(hold - 1, t) + 1):  # the latest event that still holds
+            e = rows[r] - back - 1  # the last finished candle then
+            if e + 1 <= longest or not first <= t - back < last:
+                continue
+            if (gate == 1 and busy[e] <= 0.3) or (gate == 2 and busy[e] >= -0.3) or (gate == 3 and size[e] <= 1.4) or (gate == 4 and size[e] >= 0.6):
+                continue
+            s[:] = 0.0
+            q[:] = 0.0
+            for j in range(len(lags)):
+                i = e - lags[j]
+                more = np.exp(busy[i]) if series == 2 else 1.0
+                for c in range(3):
+                    v = weights[j] * (np.sign(x[i, c]) if series == 1 else x[i, c] * more)
+                    s[c] += v
+                    q[c] += v * v
+            if combine >= 3:
+                votes = np.sign(s[0]) + np.sign(s[1]) + np.sign(s[2])
+                event = np.sign(votes) if abs(votes) == (1 if combine == 3 else 3) else 0.0
+            else:
+                z = s[a] if combine == 0 else s.mean() if combine == 1 else s[a] - s[b]
+                usual = np.sqrt(q[a] if combine == 0 else q.mean() if combine == 1 else (q[a] + q[b]) / 8)
+                event = np.sign(z) if abs(z) > unusual * usual else 0.0
+            if event != 0:
+                side[r] = sign * event
+                break
+    return side
+
+
 def _views(m):
     """Moves in units of the usual candle, volume against the usual, and size, the last two averaged over the indices."""
     moves, volume, _, _ = inputs(m)
@@ -101,14 +137,20 @@ def held(patterns, m):
     return np.stack([_play(x, busy, size, *p.values(), off, off, way).astype(np.int8) for p in patterns], 1)
 
 
-def hide(m, pattern, edge, seed):
-    """A fake market with this pattern in it, and the side it was on, [day, candle]."""
+def signs(m, pattern, edge, seed):
+    """Which candles to turn upside down (-1) to hide this pattern, and the side it was on, [candle]."""
     x, busy, size = _views(m)
     points = np.where(x.mean(1) >= 0, 1.0, -1.0)
     way = np.ones(len(x))
     coin = np.random.default_rng(seed).random(len(x))
     side = _play(points[:, None] * x, busy, size, *pattern.values(), coin, np.full(len(x), float(edge)), way)
-    return flip(m, way * points), side.reshape(-1, SLOTS)
+    return way * points, side
+
+
+def hide(m, pattern, edge, seed):
+    """A fake market with this pattern in it, and the side it was on, [day, candle]."""
+    sign, side = signs(m, pattern, edge, seed)
+    return flip(m, sign), side.reshape(-1, SLOTS)
 
 
 def edge_for(m, pattern, strength):

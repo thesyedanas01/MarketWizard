@@ -212,6 +212,92 @@ def _play(o, h, l, c, v, normal, new, points, large, small, now, large_sign, sma
     return side, way
 
 
+@nb.njit(cache=True)
+def _event(k, whole, now, which, first, usual, small_whole, small_which, small_first, small_usual, price, large, small, open_now,
+           large_sign, small_sign, large_limit, small_limit, logic, gate, who, a, b, begin, end, f, x, y):
+    """What the pattern says at the start of block k, from finished tables of candles. f, x, y are for working in."""
+    c = which[k - 1]
+    new = c + 1 < len(first) and first[c + 1] == k * STEP
+    since = 0 if new else k - first[c] // STEP
+    if since < begin or since >= end:
+        return 0.0
+    done = c if new else c - 1  # the last finished large candle
+    unusual, busy = 0.0, 0.0
+    for i in range(3):
+        for v in range(4):
+            if not open_now:
+                x[0, v], x[1, v], x[2, v] = whole[done, i, v], whole[done - 1, i, v], whole[done - 2, i, v]
+            else:
+                x[0, v] = price[k - 1, i] if new else now[k - 1, i, v]
+                x[1, v], x[2, v] = whole[done, i, v], whole[done - 1, i, v]
+        size = usual[done + 1, i]
+        f[i] = _read(x, size, large_sign, large_limit, price[k - 1, i])
+        unusual += (x[0, 1] - x[0, 2]) / size / 3
+        if not open_now:
+            busy += (whole[done, i, 4] + 1) / (whole[done, i, 5] + 1) / 3
+        else:
+            busy += 1 / 3 if new else (now[k - 1, i, 4] + 1) / (now[k - 1, i, 5] + 1) / 3
+    big = _join(f, who, a, b)
+    if (gate == 1 and unusual <= 1.3) or (gate == 2 and unusual >= 0.75) or (gate == 3 and busy <= 1.25) or (gate == 4 and busy >= 0.8):
+        return 0.0
+    if logic == 0:
+        return big
+    if logic < 3 and big == 0:
+        return 0.0
+    s = k * STEP - 1 if small == 0 else small_which[k - 1]
+    if small > 0 and not (s + 1 < len(small_first) and small_first[s + 1] == k * STEP):
+        s -= 1  # still open
+    for i in range(3):
+        for v in range(4):
+            y[0, v], y[1, v], y[2, v] = small_whole[s, i, v], small_whole[s - 1, i, v], small_whole[s - 2, i, v]
+        f[i] = _read(y, small_usual[k if small == 0 else s + 1, i], small_sign, small_limit, price[k - 1, i])
+    little = _join(f, who, a, b)
+    if logic == 3:
+        return little
+    return big if little == (big if logic == 1 else -big) else 0.0
+
+
+@nb.njit(cache=True)
+def _follow(rows, whole, now, which, first, usual, small_whole, small_which, small_first, small_usual, price, large, small, open_now,
+            large_sign, small_sign, large_limit, small_limit, logic, gate, who, a, b, begin, end, start, last, hold, direction):
+    """The sides of _play in these blocks only, for a market that stays as it is. Much faster."""
+    side = np.zeros(len(rows), np.int8)
+    f, x, y = np.zeros(3), np.zeros((3, 4)), np.zeros((3, 4))
+    for r in range(len(rows)):
+        t = rows[r] % BLOCKS
+        for j in range(min(hold - 1, t) + 1):  # the latest event that still holds
+            k = rows[r] - j
+            if k < WARM or not start <= t - j < last:
+                continue
+            value = _event(k, whole, now, which, first, usual, small_whole, small_which, small_first, small_usual, price, large,
+                           small, open_now, large_sign, small_sign, large_limit, small_limit, logic, gate, who, a, b, begin, end, f, x, y)
+            if value != 0:
+                side[r] = direction * value
+                break
+    return side
+
+
+class Follower:
+    """A market in which many patterns are to be followed, without changing it."""
+
+    def __init__(self, tables):
+        self.x = tables  # a timeframes.Timeframes
+        minute = tables.whole["1m"]
+        size = (minute[:, :, 1] - minute[:, :, 2]).reshape(-1, STEP, 3).mean(1)  # of the minutes in each block
+        total = np.cumsum(np.vstack([np.zeros((1, 3)), size]), 0)
+        k = np.arange(len(total))
+        self.minute = (total[k] - total[np.maximum(k - tf.USUAL, 0)]) / tf.USUAL
+
+    def side(self, p, rows=None):
+        """The side of the pattern in these blocks, or in all."""
+        rows = np.arange(self.x.count) if rows is None else rows
+        x, large, small = self.x, LARGE[p["large"]], SMALL[p["small"]]
+        # the first candle after the last one has a usual size too
+        return _follow(rows, x.whole[large], x.now[large], x.which[large], x.first[large], x.usual[large], x.whole[small],
+                       x.which[small], x.first[small], self.minute if small == "1m" else x.usual[small],
+                       x.whole["5m"][:, :, 3], *p.values())
+
+
 class Base:
     """A market prepared for hiding or following patterns."""
 

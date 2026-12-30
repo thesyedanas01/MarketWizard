@@ -18,7 +18,7 @@ from market import INDICES, PRICES, PROCESSED
 FILE = PROCESSED / "minutes.npz"
 MINUTES = market.SLOTS * market.LENGTH
 STEP = 5  # minutes between decisions. A fake market turns blocks of this length upside down
-LAST = {"1m": 30, "5m": 24, "15m": 16, "1h": 24, "4h": 12, "1d": 20, "1w": 8}  # candles shown, the open one included
+LAST = {"1m": 30, "5m": 36, "15m": 32, "1h": 48, "4h": 24, "1d": 20, "1w": 8}  # candles shown, the open one included
 SIZE = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240}
 USUAL = 20  # finished candles that say how large a candle normally is
 DAYS = 14  # days that say how much volume is normal at this minute
@@ -153,9 +153,11 @@ class Timeframes:
         for name, first in self.first.items():
             whole, now, which = _collect(*minutes, first, step)
             size = np.cumsum(np.vstack([np.zeros((1, 3)), whole[:, :, 1] - whole[:, :, 2]]), 0)
-            end = np.arange(len(first))  # finished candles only, the open one is left out
+            end = np.arange(len(first) + 1)  # finished candles only, the open one is left out. One more, for what follows
             begin = np.maximum(end - USUAL, 0)
             usual = (size[end] - size[begin]) / np.maximum(end - begin, 1)[:, None]
+            if name != "1w" and name != "1d" and SIZE[name] <= step:
+                now = None  # always finished when a decision is taken
             self.whole[name], self.now[name], self.which[name] = whole, now, which
             self.usual[name] = np.maximum(usual, 1e-5).astype(np.float32)
 
@@ -170,7 +172,8 @@ class Timeframes:
             k = self.which[name][decisions]
             ids = k[:, None] + np.arange(1 - last, 1)
             x = self.whole[name][np.maximum(ids, 0)]  # a copy, whose last candle is replaced by what is known now
-            x[:, -1] = self.now[name][decisions]
+            if self.now[name] is not None:
+                x[:, -1] = self.now[name][decisions]
             price = (x[..., :4] - x[:, -1:, :, 3:4]) / self.usual[name][k][:, None, :, None]
             volume = np.log((x[..., 4:5] + 1) / (x[..., 5:6] + 1))
             seen = np.concatenate([np.clip(price, -20, 20), np.clip(volume, -4, 4)], -1)

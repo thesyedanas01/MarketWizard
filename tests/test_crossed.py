@@ -43,6 +43,17 @@ def test_a_simple_pattern_matches_one_made_by_hand():
 
 
 @no_data
+def test_the_fast_way_gives_the_same_sides():
+    m, some = fake(), patterns(300, seed=3)
+    rng = np.random.default_rng(1)
+    m["volume"] = (m["volume"] * np.repeat(rng.choice([0, 0.5, 1, 3], (60 * tf.MINUTES // 60, 3)), 60, 0).reshape(m["volume"].shape)).astype(np.float32)
+    slow, follower = crossed.held(some, m), crossed.Follower(tf.Timeframes(m))
+    fast = np.stack([follower.side(p) for p in some], 1)
+    same = (slow == fast).mean(0)
+    assert same.min() > 0.99 and same.mean() > 0.9995 and (slow != 0).any(0).mean() > 0.85
+
+
+@no_data
 def test_an_upside_down_market_turns_the_sides():
     m, some = fake(), patterns(80)
     other = {k: v.copy() for k, v in m.items()}
