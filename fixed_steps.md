@@ -161,7 +161,7 @@ Both learn from real data only. Every year from 2013 to 2021 is judged by networ
 | Decision trees as a second simple opponent | not in this run. The next training script to try |
 | Learning real candles first (volume, covered candles) | only the size of the next moves, as a side task |
 | 5 minutes and the rest of the day as horizons | 15 and 30 minutes, 1, 2 and 4 hours |
-| Scrambled copies as a lie detector | left out on purpose. Advised once more before the sealed years are opened, if there is a candidate |
+| Scrambled copies as a lie detector | done on 31 December on ten copies: no sign of a leak. Results in [reports/experiments.md](reports/experiments.md) |
 | The last layer's stronger hold and the habits learned on fake markets | replaced by early stopping, dropout and averaging. Limiting large moves is kept, as "clear" or "not clear" |
 
 ### What the run can say

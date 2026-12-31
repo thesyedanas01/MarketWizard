@@ -90,4 +90,20 @@ Learned from 2010 to 2021, judged on 2015 to 2021, each year by models that neve
 - **70.5% right is mostly the known trap.** The average loss was about twice the average win.
 - **Overfitted as probabilities, but the order holds.** Two hours after a confidence above 90, right more often than the average of the same hour and year by: network long +3.0 (uncertainty 0.8), short +1.2 (0.7), linear long +2.8 (0.7), short +2.7 (0.7) percentage points.
 - It is mostly a bet against the last moves, but simple bets of that kind reach only +0.2 to +1.8. Entering 15 minutes later changes little.
-- Not yet excluded: a leak. The same process has not been run on scrambled copies.
+- Checked afterwards for a leak, see below.
+
+## Leak check on ten scrambled copies (31 December 2026)
+
+Copies of the same years in which the candles look alike but the direction cannot be known. The complete process learned from scratch on each. Shown: two hours after a confidence above 90, percentage points right more often than the average of the same hour and year.
+
+| | Real market | Ten copies, average | Highest copy |
+|---|---|---|---|
+| Network, long | +3.05 | +0.32, uncertainty 0.24 | +1.61 |
+| Network, short | +1.18 | -0.10, uncertainty 0.23 | +1.09 |
+| Linear, long | +2.83 | +0.43, uncertainty 0.24 | +1.77 |
+| Linear, short | +2.74 | -0.22, uncertainty 0.13 | +0.65 |
+
+- **No sign of a leak.** Direction of clear moves on new years: 49.7% to 50.4% on the copies, 53.0% (network) and 52.1% (linear) on the real market. The long side of the linear model is slightly positive on the copies, at 1.8 uncertainties, so a very small error is not excluded.
+- **Most of the 70.5% is the way of trading, not knowledge.** The networks learned on the real market, with their levels, were let loose on two other scrambled copies. There they were still right 61.7% of the time, while winning only 48% to 49% of the points. The linear model: 56% to 57% right.
+- "Percent right when closed" can therefore not be the only measure. 50% is not its zero point; for this network it is about 62%.
+- This rules out one kind of mistake. It does not show that the skill is large enough to be useful, and nothing has passed all checks yet.
