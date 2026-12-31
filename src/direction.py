@@ -17,6 +17,7 @@ Markets: real (2010 to 2021), n12 (scrambled, nothing hidden), r12 (scrambled, a
 import json
 import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -38,7 +39,7 @@ CLEAR = 0.5
 VERSIONS = {"linear": dict(hidden=0),  # the simple opponent
             "small": dict(hidden=192),  # a network that knows nothing at first
             "taught": dict(hidden=0)}  # a last layer on the reader of seven.py, which practised on scrambled markets
-SETTINGS = dict(steps=1500, batch=2048, rate=1e-3, decay=0.05, drop=0.3, mirror=0.5, every=100, patience=4)
+SETTINGS = dict(steps=1500, batch=2048, rate=1e-3, decay=0.05, drop=0.3, mirror=0.5, every=50, patience=8)
 
 
 # Markets
@@ -235,7 +236,9 @@ def astray(answer, y, c):
 
 
 def learn(sight, aims, stop, start, version, seed, **changes):
-    """Learn from the days before `stop`, and keep the state that knew the direction best from there to `start`."""
+    """Learn from the days before `stop`, and keep the state that knew the direction best from there to `start`.
+
+    Returns that network, the same one at its last step, when it had learned too much, and the step that was kept."""
     s, device = {**SETTINGS, **changes}, sight.device
     torch.manual_seed(seed)
     rng = np.random.default_rng([seed, stop])
@@ -278,8 +281,9 @@ def learn(sight, aims, stop, start, version, seed, **changes):
                 waited += 1
                 if waited == s["patience"]:
                     break
+    last = deepcopy(net).eval()
     net.load_state_dict(kept)
-    return net.eval(), step + 1 - waited * s["every"]  # the step that was kept
+    return net.eval(), last, step + 1 - waited * s["every"]
 
 
 @torch.no_grad()
@@ -322,17 +326,20 @@ def confidences(m, version, seeds, reader=None, device=DEVICE, years=YEARS, say=
         final = y == YEARS[-1] + 1
         if y not in years and not (final and keep):
             continue
-        nets, steps = zip(*[learn(sight, aims, stop, start, version, seed, **changes) for seed in range(seeds)])
+        nets, lasts, steps = zip(*[learn(sight, aims, stop, start, version, seed, **changes) for seed in range(seeds)])
         raw = scores(nets, sight, stop, end)
         if final:  # the scores of the last year are what new ones will be compared with
             torch.save(dict(nets=[net.state_dict() for net in nets], version=version, inputs=sight.inputs, before=torch.as_tensor(raw)), keep)
             say(f"  {version}: networks for {y} and later saved", flush=True)
             continue
         (old, old_right), (new, new_right) = skill(nets, sight, aims, stop, 0, stop), skill(nets, sight, aims, stop, start, end)
-        learned[y] = dict(old=old, new=new, old_right=old_right, new_right=new_right, steps=list(steps))
+        (more, more_right), (after, after_right) = skill(lasts, sight, aims, stop, 0, stop), skill(lasts, sight, aims, stop, start, end)
+        learned[y] = dict(old=old, new=new, old_right=old_right, new_right=new_right, steps=list(steps),
+                          last_old=more, last_new=after, last_old_right=more_right, last_new_right=after_right)
         for x, side in ((long, 0), (short, 1)):
             x.append(signals.confidence(raw[:, :, side], start - stop))
         say(f"  {version} {y}: direction of clear moves right {old_right:.1f}% on the years it learned from, {new_right:.1f}% on {y}. "
+            f"After learning longer {more_right:.1f}% and {after_right:.1f}%. "
             f"Steps kept {list(steps)}, {time.time() - begin:.0f} s", flush=True)
     return np.concatenate(long), np.concatenate(short), learned
 

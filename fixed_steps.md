@@ -154,6 +154,16 @@ Both learn from real data only. Every year from 2013 to 2021 is judged by networ
 | 6 | 1 to 10 February | **Lock and final test** on 2022 to 2026, once | the result is written down, whatever it is |
 | 7 | 10 February to mid-March | **Live paper signals,** at least four weeks. Report and viva | every signal is saved before its outcome is known |
 
+### What this first run leaves out
+
+| Planned | Now |
+|---|---|
+| Decision trees as a second simple opponent | not in this run. The next training script to try |
+| Learning real candles first (volume, covered candles) | only the size of the next moves, as a side task |
+| 5 minutes and the rest of the day as horizons | 30 minutes, 2 hours and 4 hours only |
+| Scrambled copies as a lie detector | left out on purpose. Advised once more before the sealed years are opened, if there is a candidate |
+| The last layer's stronger hold and the habits learned on fake markets | replaced by early stopping, dropout and averaging. Limiting large moves is kept, as "clear" or "not clear" |
+
 ### What the run can say
 
 | Result | Meaning | What follows |
