@@ -81,6 +81,7 @@ Learned from 2010 to 2021, judged on 2015 to 2021, each year by models that neve
 |---|---|---|
 | Direction of clear moves, old years after longer learning | 63.1% | 56.3% |
 | Direction of clear moves, new years, as used | 53.0% | 52.1% |
+| Always saying "up" on the same moments (added later) | 53.3% | 53.3% |
 | Better than guessing on new years | -0.04% | -0.31% |
 | Signals a year | 815, only longs | 130, 94 of them longs |
 | Right when closed | 70.5% | 62.4% |
@@ -103,7 +104,32 @@ Copies of the same years in which the candles look alike but the direction canno
 | Linear, long | +2.83 | +0.43, uncertainty 0.24 | +1.77 |
 | Linear, short | +2.74 | -0.22, uncertainty 0.13 | +0.65 |
 
-- **No sign of a leak.** Direction of clear moves on new years: 49.7% to 50.4% on the copies, 53.0% (network) and 52.1% (linear) on the real market. The long side of the linear model is slightly positive on the copies, at 1.8 uncertainties, so a very small error is not excluded.
+- **No sign of a leak.** Direction of clear moves on new years: 49.7% to 50.4% on the copies, 53.0% (network) and 52.1% (linear) on the real market. **Correction:** that difference is no skill. The real market rose, and always saying "up" gives 53.3%. The table above is not affected, because it compares with the average of the same hour and year. The long side of the linear model is slightly positive on the copies, at 1.8 uncertainties, so a very small error is not excluded.
 - **Most of the 70.5% is the way of trading, not knowledge.** The networks learned on the real market, with their levels, were let loose on two other scrambled copies. There they were still right 61.7% of the time, while winning only 48% to 49% of the points. The linear model: 56% to 57% right.
 - "Percent right when closed" can therefore not be the only measure. 50% is not its zero point; for this network it is about 62%.
 - This rules out one kind of mistake. It does not show that the skill is large enough to be useful, and nothing has passed all checks yet.
+
+## Round two, learned slowly (31 December 2026)
+
+Learning 10 times slower, up to 40 epochs, confident moments with nine times the weight, levels whose average loss is at most 1.2 average wins. Judged on 2015 to 2021. Rules were fixed before the run in [fixed_steps.md](../fixed_steps.md).
+
+| | same, 684,111 weights | tiny, 54,207 | few, 29,775 |
+|---|---|---|---|
+| Epochs kept, average | 3.5 | 10.8 | 11.8 |
+| Direction of clear moves, old years | 53.5% | 53.2% | 53.3% |
+| Direction of clear moves, new years | 52.4% | 52.9% | 52.8% |
+| Always saying "up" there | 53.3% | 53.3% | 53.3% |
+| Above 90, long, points above the average of the hour | +2.3 (uncertainty 0.8) | +0.4 (0.7) | +2.1 (0.8) |
+| Above 90, short | +2.2 (0.7) | +2.5 (0.8) | +2.4 (0.8) |
+| Signals a year | 25 | 123 | 20 |
+| Right, and what luck gives with such wins and losses | 63.4%, 61.0% | 60.3%, 58.9% | 59.9%, 58.0% |
+| Share of points | 52.6% (6.7) | 51.5% (2.8) | 51.9% (6.4) |
+| Candidate | no | no | no |
+
+- **No candidate, and no better than round one.** Neither slow learning, nor a smaller network, nor fewer inputs helped.
+- **Over all moments, no network of either round knew the direction better than always saying "up".** Earlier reports called 53% on new years a small skill. That was wrong.
+- **A small difference in confident moments remains.** Four of five networks have it for longs, all five to some degree for shorts. They saw the same years and resemble each other, so this is not five independent proofs.
+- The large network still memorises: its old years rise to 57%, new ones fall to 52%.
+- **tiny was not tested fairly.** In most years it still said "up" everywhere when 6 epochs without progress ended its learning. In the two years in which it went on, 2017 and 2020, it memorised.
+
+**Size instead of direction.** A fixed formula without learning, the last two hours compared with usual, says whether the next two hours move more than usual. 2015 to 2021, the middle taken from the year before: in the tenth where it expects most it is right 71.7% of the time, in the tenth where it expects least 69.5%, always 59.7%. This is a well-known property of markets and says nothing about up or down.

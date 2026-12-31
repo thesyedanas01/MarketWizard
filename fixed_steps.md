@@ -203,6 +203,8 @@ If the run finds nothing, it cannot say whether the market or the method is the 
 4. There are **at most three rounds** on 2015 to 2021. Each one makes a lucky result more likely.
 5. 2022 to 2026 stay closed until one version is locked.
 
+**Result, 31 December:** no candidate. One round is left. Details in [reports/experiments.md](reports/experiments.md).
+
 The learning speed was chosen by looking at 2012 and 2013 only, with one small network. These years are not among the judged ones.
 
 ## 9. How success is judged, fixed now
