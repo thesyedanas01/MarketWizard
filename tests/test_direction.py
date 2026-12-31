@@ -41,7 +41,7 @@ def test_the_expected_move_uses_only_what_was_known():
     for k in (8000, 11111, 13333):
         later = changed_after(m, k * tf.STEP)
         other = direction.expected(later, direction.prices(later))
-        same = size.reshape(-1, 3)[:k + 1], other.reshape(-1, 3)[:k + 1]
+        same = size.reshape(-1, 5)[:k + 1], other.reshape(-1, 5)[:k + 1]
         assert np.allclose(*same) and not np.allclose(size, other)
 
 
@@ -50,12 +50,12 @@ def test_goals_are_what_happened_next_and_never_cross_the_night():
     price = direction.prices(m)
     clear, counts, _ = (x.reshape(60, BLOCKS, *x.shape[1:]) for x in direction.goals(m))
     size = direction.expected(m, price)
-    for d, t, h in ((30, 100, 1), (45, 7, 0), (50, 250, 2)):
+    for d, t, h in ((30, 100, 3), (45, 7, 0), (40, 60, 2), (35, 200, 1), (50, 250, 4)):
         move = price[d, min(t + direction.AHEAD[h], BLOCKS)] - price[d, t]
         assert clear[d, t, h].tolist() == [move > 0.5 * size[d, t, h], move < -0.5 * size[d, t, h]]
     assert not (clear[..., 0] * clear[..., 1]).any()
-    assert counts[0, BLOCKS - 4].tolist() == [1, 0, 0]
-    assert counts[0, 0].tolist() == [1, 1, 1] and counts[0, -1].tolist() == [0, 0, 0]
+    assert counts[0, BLOCKS - 4].tolist() == [1, 1, 0, 0, 0]
+    assert counts[0, 0].tolist() == [1] * 5 and counts[0, -1].tolist() == [0] * 5
 
 
 def test_turning_the_picture_is_the_same_as_turning_the_market():

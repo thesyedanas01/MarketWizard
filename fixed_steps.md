@@ -76,7 +76,7 @@ It also hides real knowledge. On 40 fake markets with a pattern, our best half-h
 
 ### The three checks that fix it
 
-1. **Fixed time.** Was the price higher 30 minutes, 2 hours and 4 hours after the signal fired? The model cannot influence this.
+1. **Fixed time.** Was the price higher 15 and 30 minutes, 1, 2 and 4 hours after the signal fired? The model cannot influence this.
 2. **Points share.** Of all points moved during signals, how many went our way? Without knowledge it is 50%, whatever the levels are. The trick fails here.
 3. **Drift.** Being always long over the same hours is right more than half of the time, simply because indices rose. A signal must beat that.
 
@@ -125,7 +125,7 @@ But rare signals are harder to prove. On the five sealed years:
 ## 7. How the model learns it
 
 1. **Eight candle sizes go in:** 1, 5 and 15 minutes, 1, 4 and 6 hours, 1 day and 1 week. A candle that is still open is shown only as far as it has come. Tests replace the future and check that nothing before it changes.
-2. **Two separate questions** for 30 minutes, 2 hours and 4 hours ahead: does a clear rise come, and does a clear fall come? Clear means larger than half of the move to be expected at that time in a market as lively as now.
+2. **Two separate questions** for 15 and 30 minutes, 1, 2 and 4 hours ahead: does a clear rise come, and does a clear fall come? Clear means larger than half of the move to be expected at that time in a market as lively as now.
 3. **Neither side is rewarded all the time.** In about a third of all moments nothing clear follows. Then the right answer is "no" to both. Being sure and wrong costs far more than being unsure.
 4. **The two scores** are the two answers, each compared with its own values in the year before.
 5. **The eight levels are found last.** For each side, all allowed combinations on a grid are tried on past years. A combination counts by the lower of two numbers, "right" and "points share", less its uncertainty, averaged with its neighbours. So neither the trick from section 4 nor a single lucky combination can win.
@@ -160,7 +160,7 @@ Both learn from real data only. Every year from 2013 to 2021 is judged by networ
 |---|---|
 | Decision trees as a second simple opponent | not in this run. The next training script to try |
 | Learning real candles first (volume, covered candles) | only the size of the next moves, as a side task |
-| 5 minutes and the rest of the day as horizons | 30 minutes, 2 hours and 4 hours only |
+| 5 minutes and the rest of the day as horizons | 15 and 30 minutes, 1, 2 and 4 hours |
 | Scrambled copies as a lie detector | left out on purpose. Advised once more before the sealed years are opened, if there is a candidate |
 | The last layer's stronger hold and the habits learned on fake markets | replaced by early stopping, dropout and averaging. Limiting large moves is kept, as "clear" or "not clear" |
 

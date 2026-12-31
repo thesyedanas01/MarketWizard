@@ -1,6 +1,6 @@
 """Learn a market directly: a long and a short confidence every five minutes, and signals from them. Plan: fixed_steps.md.
 
-For 30 minutes, 2 hours and 4 hours ahead, the network answers two separate questions: does a clear rise come, and does a
+For 15 and 30 minutes, 1, 2 and 4 hours ahead, the network answers two separate questions: does a clear rise come, and does a
 clear fall come? Clear means larger than half of the move to be expected at that time of day in a market as lively as
 now. When nothing clear comes, both answers should be no, so neither side is rewarded all the time. Being sure and wrong
 costs far more than being unsure.

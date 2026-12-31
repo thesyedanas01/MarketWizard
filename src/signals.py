@@ -24,7 +24,7 @@ AGAINST = (50, 65, 80, 90, 97)  # y2 and b2: how high the other side may get
 YEAR = 250  # days a confidence is compared with
 COIN = 0.5
 FEWEST = 25  # signals a year on each side. Fewer prove nothing
-TIMES = {"30m": 6, "2h": 24, "4h": 48}  # blocks after firing at which every signal is also judged
+TIMES = {"15m": 3, "30m": 6, "1h": 12, "2h": 24, "4h": 48}  # blocks after firing at which every signal is also judged
 
 
 def confidence(raw, first):
