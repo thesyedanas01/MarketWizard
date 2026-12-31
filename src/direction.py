@@ -358,6 +358,28 @@ def judge(long, short, price, years, judged=JUDGED):
     return np.concatenate(rows), levels
 
 
+def beyond(long, short, price, years, blocks=24, above=90):
+    """How much more often the price went the right way after a high confidence than on average at that hour in that year,
+    in percentage points, with its uncertainty. And the same for the size of the move, in usual moves.
+
+    The time is fixed, so neither the way signals close nor a rising market can make this look good.
+    """
+    move = ahead(price, blocks)[:, :BLOCKS - blocks]
+    size = np.maximum(before(np.abs(ahead(price, blocks)))[:, :BLOCKS - blocks], 1e-6)
+    out, week = {}, np.arange(len(price)) // 5
+    for name, x in (("right", 50 * np.sign(move)), ("move", np.clip(move / size, -10, 10))):
+        for y in np.unique(years):  # the hours next to it count too, one day a year is not enough for an average
+            mean = np.pad(x[years == y].mean(0), 12, mode="edge")
+            x[years == y] -= np.convolve(mean, np.ones(25) / 25, "valid")
+        for side, confidence, way in (("long", long, 1), ("short", short, -1)):
+            high = confidence[:, :BLOCKS - blocks] > above
+            total, count = np.bincount(week, (way * x * high).sum(1)), np.bincount(week, high.sum(1))
+            mean = total.sum() / max(count.sum(), 1)
+            out[f"{side}_{name}"] = float(mean)
+            out[f"{side}_{name}_error"] = float(np.sqrt(((total - mean * count) ** 2).sum()) / max(count.sum(), 1))
+    return out
+
+
 def by_year(found, years):
     """The signals of each judged year, with the first and last day number of that year."""
     for y in np.unique(years):

@@ -72,3 +72,22 @@ For comparison on markets 201-240: random rules find 0.63 and pass 45%. The lapt
 - **Earlier changes to the last layer (1, 2, 7, 8, 9) did not help.** They changed how it weighs its inputs, not how noisy its goal is.
 - **Experiments 20 and 24 are not comparable:** other markets and another speed of decisions.
 - **Judged by whole signals** (31 December): on markets 641-680, reader 20 is right 50.6% of the time two hours after its confidence passes 80, and 51.7% above 98. With nothing hidden it is 50%. But someone who knows the hidden pattern is right only 53.1% there, so these markets cannot show whether 60% is possible.
+
+## The real market, first run (31 December 2026)
+
+Learned from 2010 to 2021, judged on 2015 to 2021, each year by models that never saw it. 2022 and later stay sealed.
+
+| | Small network, 10 averaged | Linear model, 5 averaged |
+|---|---|---|
+| Direction of clear moves, old years after longer learning | 63.1% | 56.3% |
+| Direction of clear moves, new years, as used | 53.0% | 52.1% |
+| Better than guessing on new years | -0.04% | -0.31% |
+| Signals a year | 815, only longs | 130, 94 of them longs |
+| Right when closed | 70.5% | 62.4% |
+| Share of points won | 52.8%, uncertainty 1.4 | 52.9%, uncertainty 2.9 |
+| All checks passed | no | no |
+
+- **70.5% right is mostly the known trap.** The average loss was about twice the average win.
+- **Overfitted as probabilities, but the order holds.** Two hours after a confidence above 90, right more often than the average of the same hour and year by: network long +3.0 (uncertainty 0.8), short +1.2 (0.7), linear long +2.8 (0.7), short +2.7 (0.7) percentage points.
+- It is mostly a bet against the last moves, but simple bets of that kind reach only +0.2 to +1.8. Entering 15 minutes later changes little.
+- Not yet excluded: a leak. The same process has not been run on scrambled copies.

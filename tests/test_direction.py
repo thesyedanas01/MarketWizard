@@ -131,3 +131,19 @@ def test_knowing_only_that_the_market_is_lively_is_no_skill():
     sure = torch.full((1000, 3, 2), 3.0)
     assert float(direction.astray(sure, clear, counts)) == pytest.approx(np.log(2))
     assert float(direction.astray(torch.where(clear > 0, 3.0, -3.0), clear, counts)) < 0.1
+
+
+@pytest.mark.parametrize("knows", [0, 1])
+def test_beyond_ignores_a_rising_market_and_sees_knowledge(knows):
+    """The market rises, most of all in some hours in which the long confidence is always high. That alone is worth nothing."""
+    rng = np.random.default_rng(knows)
+    days, years = 1000, np.repeat(np.arange(2015, 2019), 250)
+    busy = np.arange(BLOCKS) % 88 < 30
+    long, short = 80 * rng.random((2, days, BLOCKS)) + 20 * busy
+    step = rng.normal(0.05 + 0.1 * busy, 1, (days, BLOCKS)) + knows * (0.4 * (long > 90) - 0.4 * (short > 90))
+    price = np.column_stack([np.zeros(days), np.cumsum(step, 1)])
+    got = direction.beyond(long, short, price, years)
+    for side in ("long", "short"):
+        for what in ("right", "move"):
+            sure = got[f"{side}_{what}"] / got[f"{side}_{what}_error"]
+            assert sure > 3 if knows else abs(sure) < 3
