@@ -316,17 +316,24 @@ def scores(nets, sight, first, last):
     return torch.cat(out).double().cpu().numpy().reshape(-1, BLOCKS, 2)
 
 
-def confidences(m, version, seeds, reader=None, device=DEVICE, years=YEARS, say=print, keep=None, **changes):
+def one_by_one(sight, aims, fold, version, seeds, **changes):
+    """The training of round one: every network learns and stops on its own."""
+    nets, lasts, steps = zip(*[learn(sight, aims, *fold[:2], version, seed, **changes) for seed in range(seeds)])
+    return nets, lasts, dict(steps=list(steps))
+
+
+def confidences(m, version, seeds, reader=None, device=DEVICE, years=YEARS, say=print, keep=None, look=None, teach=one_by_one, **changes):
     """Long and short confidence for these years, [day, block], each from networks that never saw that year, and how
-    much was learned each time. With `keep`, networks for the sealed years are learned from all years and saved there."""
-    sight = Taught(m, device, reader) if version == "taught" else Candles(m, device)
+    much was learned each time. With `keep`, networks for the sealed years are learned from all years and saved there.
+    `look` and `teach` replace what the networks see and how they learn, as in careful.py."""
+    sight = look(m, device, version) if look else Taught(m, device, reader) if version == "taught" else Candles(m, device)
     aims = [torch.as_tensor(x, device=device) for x in goals(m)]
     long, short, learned, begin = [], [], {}, time.time()
     for y, (stop, start, end) in folds(m["days"]).items():
         final = y == YEARS[-1] + 1
         if y not in years and not (final and keep):
             continue
-        nets, lasts, steps = zip(*[learn(sight, aims, stop, start, version, seed, **changes) for seed in range(seeds)])
+        nets, lasts, notes = teach(sight, aims, (stop, start, end), version, seeds, **changes)
         raw = scores(nets, sight, stop, end)
         if final:  # the scores of the last year are what new ones will be compared with
             torch.save(dict(nets=[net.state_dict() for net in nets], version=version, inputs=sight.inputs, before=torch.as_tensor(raw)), keep)
@@ -334,24 +341,24 @@ def confidences(m, version, seeds, reader=None, device=DEVICE, years=YEARS, say=
             continue
         (old, old_right), (new, new_right) = skill(nets, sight, aims, stop, 0, stop), skill(nets, sight, aims, stop, start, end)
         (more, more_right), (after, after_right) = skill(lasts, sight, aims, stop, 0, stop), skill(lasts, sight, aims, stop, start, end)
-        learned[y] = dict(old=old, new=new, old_right=old_right, new_right=new_right, steps=list(steps),
+        learned[y] = dict(old=old, new=new, old_right=old_right, new_right=new_right, **notes,
                           last_old=more, last_new=after, last_old_right=more_right, last_new_right=after_right)
         for x, side in ((long, 0), (short, 1)):
             x.append(signals.confidence(raw[:, :, side], start - stop))
         say(f"  {version} {y}: direction of clear moves right {old_right:.1f}% on the years it learned from, {new_right:.1f}% on {y}. "
             f"After learning longer {more_right:.1f}% and {after_right:.1f}%. "
-            f"Steps kept {list(steps)}, {time.time() - begin:.0f} s", flush=True)
+            f"Steps kept {notes['steps']}, {time.time() - begin:.0f} s", flush=True)
     return np.concatenate(long), np.concatenate(short), learned
 
 
 # The result
 
-def judge(long, short, price, years, judged=JUDGED):
+def judge(long, short, price, years, judged=JUDGED, worst=np.inf):
     """Signals of the judged years, with levels chosen on the years before each, and their marks. years: of each day."""
     rows, levels = [], {}
     for y in judged:
         past, now = years < y, np.flatnonzero(years == y)
-        levels[y] = signals.choose(long[past], short[past], price[past], len(np.unique(years[past])))
+        levels[y] = signals.choose(long[past], short[past], price[past], len(np.unique(years[past])), worst)
         x = signals.play(long[now], short[now], price[now], levels[y])
         x[:, 0] += now[0]
         rows.append(x)
@@ -398,7 +405,7 @@ def trust(long, short, price, blocks=24):
     return out
 
 
-def run(out, seeds, names, versions, reader=None, until=np.inf, **changes):
+def run(out, seeds, names, versions, reader=None, until=np.inf, worst=np.inf, **changes):
     """Learn each market, judge it, and keep everything needed to choose levels again later without a GPU."""
     out, begin = Path(out), time.time()
     out.mkdir(parents=True, exist_ok=True)
@@ -415,14 +422,14 @@ def run(out, seeds, names, versions, reader=None, until=np.inf, **changes):
         at = np.isin(year[some], JUDGED)
         for v in left:
             long, short, learned = confidences(m, v, seeds, reader, keep=out / f"{name}_{v}.pt" if name == "real" else None, **changes)
-            found, levels = judge(long, short, price[some], year[some])
+            found, levels = judge(long, short, price[some], year[some], worst=worst)
             found[:, 0] -= np.flatnonzero(at)[0]  # days counted from the first judged one
             row = signals.marks(found, price[some][at], len(JUDGED))
             sides = {k: signals.marks(found[found[:, 4] == w], price[some][at], len(JUDGED)) for k, w in (("long", 1), ("short", -1))}
             each = {str(y): signals.marks(np.column_stack([x[:, 0] - x0, x[:, 1:]]), price[some][at][x0:x1], 1) for y, x, x0, x1 in by_year(found, year[some][at])}
             result = dict(market=name, version=v, marks=row, sides=sides, each=each, learned={str(y): x for y, x in learned.items()}, honest=signals.honest(row) if len(found) else False,
                           levels={str(y): x for y, x in levels.items()}, trust=trust(long[at], short[at], price[some][at]))
-            result["next"] = signals.choose(long, short, price[some], len(YEARS))  # for the years after these
+            result["next"] = signals.choose(long, short, price[some], len(YEARS), worst)  # for the years after these
             if side is not None:
                 result["pattern"] = known(m, side)
             np.savez_compressed(out / f"{name}_{v}.npz", long=long.astype(np.float32), short=short.astype(np.float32), price=price[some], days=m["days"][some])

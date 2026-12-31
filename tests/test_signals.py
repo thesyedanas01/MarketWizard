@@ -96,3 +96,29 @@ def test_always_long_is_no_knowledge():
     levels = dict(zip(signals.NAMES, (95, 101, 50, 101, 101, 0, 0, 101)))
     row = signals.marks(signals.play(100 * rng.random((1500, 100)), np.zeros((1500, 100)), price, levels), price, 6)
     assert row["right"] > 51 and abs(row["right"] - row["drift"]) < 3 * row["right_error"] and not signals.honest(row)
+
+
+def test_levels_with_large_losses_and_small_wins_are_not_allowed():
+    price = random_walk(1000, seed=11)
+    last = np.zeros((1000, 100))
+    last[:, 12:] = price[:, 12:100] - price[:, :88]
+    long, short = ranks(-last), ranks(last)
+    grids = [np.array(x, float) for x in ((80, 90), (90,), (0, 30, 50, 65), (90, 97))]
+    free, held = (signals._grid(long, short, price, *grids, 1.0, 50, worst) for worst in (1e18, 1.2))
+    ruled_out = 0
+    for i, j, k, q in np.argwhere(~np.isnan(free)):
+        levels = dict(x1=grids[0][i], x2=grids[1][j], y1=grids[2][k], y2=grids[3][q], a1=100, a2=0, b1=0, b2=100)
+        move = signals.play(long, short, price, levels)[:, 3]
+        allowed = -move[move < 0].mean() <= 1.2 * move[move > 0].mean()
+        assert np.isnan(held[i, j, k, q]) != allowed
+        ruled_out += not allowed
+    assert 0 < ruled_out < (~np.isnan(free)).sum()
+
+
+def test_luck_is_what_knowing_nothing_gives_with_the_same_wins_and_losses():
+    price = random_walk(3000)
+    last = np.zeros((3000, 100))
+    last[:, 12:] = price[:, 12:100] - price[:, :88]
+    levels = dict(zip(signals.NAMES, (80, 90, 55, 100) * 2))
+    row = signals.marks(signals.play(ranks(-last), ranks(last), price, levels), price, 12)
+    assert row["luck"] > 57 and abs(row["right"] - row["luck"]) < 3

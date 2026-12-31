@@ -9,7 +9,8 @@ short  fires when short > a1 and long < a2,    closes when short < b1 or long > 
 `choose` finds the levels, from the past only. A signal is right if the price moved its way between firing and closing.
 That alone can be fooled: whoever takes small wins at once and waits with losses is right 60% of the time on coin flips.
 So a second number is kept beside it, `share`: of all points moved during signals, the share that went the right way.
-Without knowledge it is 50%, whatever the levels. Levels are chosen by the lower of the two.
+Without knowledge it is 50%, whatever the levels. Levels are chosen by the lower of the two. With `worst`, levels whose
+average loss was larger than that many average wins are not allowed at all.
 
 Prices are [day, block + 1]: where an order at the start of each block is filled, and the last price of the day.
 """
@@ -77,7 +78,7 @@ def _count(own, other, price, fire, quiet, fade, against, way, out):
 
 
 @nb.njit(cache=True, parallel=True)
-def _grid(own, other, price, fire, quiet, fade, against, way, fewest):
+def _grid(own, other, price, fire, quiet, fade, against, way, fewest, worst):
     """How good each combination was: the lower of `right` and `share`, each less its uncertainty. NaN if not allowed."""
     shape = (len(fire), len(quiet), len(fade), len(against))
     good = np.full(shape, np.nan)
@@ -90,6 +91,8 @@ def _grid(own, other, price, fire, quiet, fade, against, way, fewest):
                         continue  # would close at the moment it fires
                     n, right, total, size, square = _count(own, other, price, fire[i], quiet[j], fade[k], against[q], way, out)
                     if n < fewest or size <= 0:
+                        continue
+                    if (size - total) * right > worst * (size + total) * (n - right):  # average loss against average win
                         continue
                     share = 0.5 + 0.5 * total / size
                     noise = 0.5 * np.sqrt(square / n) / (size / n) / np.sqrt(n)
@@ -108,13 +111,13 @@ def _steady(good):
     return np.where(known, total / np.maximum(count, 1), -np.inf)
 
 
-def choose(long, short, price, years):
+def choose(long, short, price, years, worst=np.inf):
     """The eight levels that were best on these days, which must all lie in the past. `years`: how many years they are.
 
     A side that was no better than a coin in the past, less the uncertainty, stays silent: its firing level is then 100.
     """
     grids = [np.array(x, float) for x in (FIRE, QUIET, FADE, AGAINST)]
-    longs, shorts = (_steady(_grid(own, other, price, *grids, way, FEWEST * years))
+    longs, shorts = (_steady(_grid(own, other, price, *grids, way, FEWEST * years, 1e18 if worst == np.inf else worst))
                      for own, other, way in ((long, short, 1.0), (short, long, -1.0)))
     # a side must be closed before the other one can fire: y2 <= a1 and b2 <= x1
     best, picked = -np.inf, None
@@ -159,6 +162,9 @@ def marks(signals, price, years):
     for x, y, s in zip(b, e, side):
         if (x, y, s) not in seen:
             seen[x, y, s] = (s * (price[:, y] - price[:, x]) > 0).mean()
+    if (move > 0).any() and (move < 0).any():  # how often someone who knows nothing is right with wins and losses this large
+        win, loss = move[move > 0].mean(), -move[move < 0].mean()
+        row["luck"] = float(loss / (win + loss))
     drift = np.mean([seen[k] for k in zip(b, e, side)])
     row.update(right=right, share=share, drift=float(drift), hours=float((end - begin).mean() / 12))
     for name, blocks in TIMES.items():

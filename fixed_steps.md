@@ -177,6 +177,34 @@ Both learn from real data only. Every year from 2013 to 2021 is judged by networ
 
 If the run finds nothing, it cannot say whether the market or the method is the reason.
 
+## Round two: the same goal, learned properly
+
+**What was wrong in round one.** Learning was so fast that the kept networks had seen the old years less than once on average (0.8 epochs). More than a third were best at the very first check. So round one shows that the network memorises quickly, but not what careful learning can reach.
+
+| Changed | Round one | Round two |
+|---|---|---|
+| Learning speed | 0.001 | 0.0001 |
+| Epochs | stopped after 2 to 9 | up to 40, stops after 6 without progress |
+| Weight of the most confident tenth, long or short | 1 | 9, judged at fixed times ahead |
+| When to stop | each network alone | ten networks together, on their common answer |
+| Levels | any | average loss at most 1.2 average wins |
+
+| Network | Weights | Question it answers |
+|---|---|---|
+| same | 684,111 | does better training alone help? |
+| tiny | about 54,000 | does a smaller network help? |
+| few | about 30,000 | do fewer inputs help? It sees the last 8 candles of every size, the three indices as one |
+
+**Rules, fixed before the run:**
+
+1. A network is a **candidate** if it is honest by every check and has at least 50 signals a year. *right* must be read beside *luck*, which is how often someone who knows nothing is right with wins and losses of the same size.
+2. If several are candidates, the one with the highest points share, less its uncertainty, is taken. Of two that are equally good, the smaller one.
+3. A candidate goes through the leak check on scrambled copies before anything else.
+4. There are **at most three rounds** on 2015 to 2021. Each one makes a lucky result more likely.
+5. 2022 to 2026 stay closed until one version is locked.
+
+The learning speed was chosen by looking at 2012 and 2013 only, with one small network. These years are not among the judged ones.
+
 ## 9. How success is judged, fixed now
 
 On 2022 to 2026, with at least 50 signals a year:
