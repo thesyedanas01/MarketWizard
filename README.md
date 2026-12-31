@@ -2,9 +2,9 @@
 
 Can an AI discover a trading edge by itself, from raw price and volume alone?
 
-It gets 13 years of NQ, ES and YM index futures data and no strategy, no indicators and no hints. Two methods try to find rules that still work on years they have not seen: a **neural network** trained directly on profit, and **written rules that evolve**.
+It gets NQ, ES and YM index futures data and no strategy, no indicators and no hints. Every five minutes a neural network sees candles of eight sizes, from 1 minute to 1 week, and gives two separate confidences, one for long and one for short. Signals count only when the confidence is high.
 
-Most backtests look good because of luck. So before either method may touch the real market, it must pass an exam on fake markets where the right answer is known.
+**The first phase** used fake markets, where the right answer is known, to build and check the methods:
 
 ```
 real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a hidden pattern
@@ -12,8 +12,10 @@ real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a
               |                          can the method find it, and stay silent when there is none?
               |                                              |
               |                                              v
-              +---------------------------------> LOCKED METHOD learns from the past, trades the next year, once
+              +---------------------------------> REAL MARKET, only what was learned from earlier years
 ```
+
+**Now** the network learns from the real years 2010 to 2021, and every year is judged by networks that never saw it. 2022 to 2026 stay sealed for one final test ([steps](fixed_steps.md)).
 
 ## Status
 
@@ -24,19 +26,21 @@ real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a
 | Exam, checked on 44 fake markets | done |
 | [Full-size exam](reports/exam_random_rules.md), 1,200 markets, taken by random rules | done |
 | [Laptop trial of the neural network](reports/network_trial.md): about level with random rules, larger version needed | done |
-| Full-size neural network, rule evolution, real test, live paper trading | to come |
+| Network that sees all candle sizes at once: passes 43% of new practice markets, against 30% with 5-minute candles only | done |
+| [Long and short confidence, learned from the real market](src/direction.py) and [signals with eight levels](src/signals.py) | built, first run next |
+| Final test on the sealed years, dashboard, live paper signals | to come |
 
-**No edge has been claimed or tested yet in this phase.** In the [full-size exam](reports/exam_random_rules.md), a simple search among random rules found a strong hidden pattern in 45% of 200 markets and raised one false alarm in 200 empty ones. Both AI methods have to beat that, and need 80% to reach the real market.
+**No edge has been claimed or tested yet in this phase.** In the [full-size exam](reports/exam_random_rules.md), a simple search among random rules found a strong hidden pattern in 45% of 200 markets and raised one false alarm in 200 empty ones. The best network passed 57% on markets it had never been tuned on.
 
-- [NEW_PLAN.md](NEW_PLAN.md): what the results so far say, and what changes because of them
-- [STEPS.md](STEPS.md): every step, its size, and what must be true before the next one
-- [DISCOVERY.md](DISCOVERY.md): the design and the reasons for it
+- [fixed_steps.md](fixed_steps.md): the present plan. What counts as a good signal, how it is learned, and how it is judged
+- [fixed_plan.md](fixed_plan.md): why the plan changed
+- Earlier plans: [NEW_PLAN.md](NEW_PLAN.md), [STEPS.md](STEPS.md), [DISCOVERY.md](DISCOVERY.md)
 
 ## Why the results can be trusted
 
 - **No lookahead, and it is tested.** Tests replace all future candles with others and require every earlier decision to stay the same. A rule that cheats on purpose is caught.
-- **The real market is used once,** after the code is locked. The pass mark is written down before the test.
-- **Two methods, stricter marks.** Two chances to be lucky are paid for with a harder pass mark.
+- **The final years are used once.** The code removes every day from 2022 on before anything is learned.
+- **A percentage alone is not trusted.** On coin flips, a signal rule that takes small wins and waits with losses is right about 60% of the time. So every result also shows the share of points won, the result after fixed times, and what always being long would have given.
 - **Every result has a sensitivity.** The exam shows how strong an edge must be for a method to notice it, so a negative result means something too.
 
 ## Run it

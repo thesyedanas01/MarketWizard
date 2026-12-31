@@ -111,8 +111,10 @@ def _join(f, who, a, b):
 
 @nb.njit(cache=True)
 def _play(o, h, l, c, v, normal, new, points, large, small, now, large_sign, small_sign, large_limit, small_limit, logic,
-          gate, who, a, b, begin, end, first, last, hold, direction, coin, edge):
+          gate, who, a, b, begin, end, first, last, hold, direction, coin, edge, only=0):
     """The side of the pattern in every block, and which blocks to turn. With a negative edge the market stays as it is.
+
+    only: 1 or -1 for a pattern that exists on one side only.
 
     new[block, size]: a candle of this size begins here. points[block]: which way the block goes as it is.
     """
@@ -178,7 +180,7 @@ def _play(o, h, l, c, v, normal, new, points, large, small, now, large_sign, sma
                     event = big
                 elif logic == 3:
                     event = little
-            if event != 0:
+            if event != 0 and (only == 0 or direction * event == only):
                 held, left = direction * event, hold
         if left > 0:
             side[k] = held
@@ -314,10 +316,10 @@ class Base:
         x = self.m["close"].reshape(-1, STEP, 3)[:, -1].astype(np.float64) - self.trade["open"].reshape(-1, 3)
         return x.mean(1) if p["who"] < 2 else (x[:, p["a"]] - x[:, p["b"]]) / 3
 
-    def play(self, p, edge=-1.0, seed=0):
+    def play(self, p, edge=-1.0, seed=0, only=0):
         points = np.where(self.earned(p) >= 0, 1.0, -1.0)
         coin = np.random.default_rng(seed).random(len(points)) if edge >= 0 else points
-        return _play(*self.flat, self.normal, self.new, points, *p.values(), coin, float(edge))
+        return _play(*self.flat, self.normal, self.new, points, *p.values(), coin, float(edge), only)
 
 
 def trading(m):
@@ -348,9 +350,9 @@ def held(patterns, m):
     return np.stack([base.play(p)[0].astype(np.int8) for p in patterns], 1)
 
 
-def hide(base, p, edge, seed):
+def hide(base, p, edge, seed, only=0):
     """A fake market with this pattern in it, and the side the pattern was on in every block."""
-    side, way = base.play(p, edge, seed)
+    side, way = base.play(p, edge, seed, only)
     m = {k: v.copy() if k in PRICES else v for k, v in base.m.items()}
     tf._turn(*(m[q].reshape(-1, 3) for q in PRICES), way, STEP)
     return m, side

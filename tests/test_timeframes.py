@@ -1,4 +1,4 @@
-"""Seven candle sizes at once: right values, unfinished candles, and nothing from the future."""
+"""Eight candle sizes at once: right values, unfinished candles, and nothing from the future."""
 import numpy as np
 import pytest
 
@@ -69,7 +69,7 @@ def test_nothing_from_the_future_is_seen():
 def test_the_check_above_catches_a_finished_candle_shown_too_early():
     m, k = fake(), 3333
     x, y = tf.Timeframes(m), tf.Timeframes(changed_after(m, (k + 1) * tf.STEP))
-    for name in ("4h", "1d", "1w"):
+    for name in ("4h", "6h", "1d", "1w"):
         for one in (x, y):
             one.now[name] = one.whole[name][one.which[name]]  # the mistake: how the open candle will end
         assert not np.array_equal(x.at([k])[name][0], y.at([k])[name][0])
@@ -85,7 +85,7 @@ def test_a_candle_opens_at_its_first_trade():
         flat[p][at + 3:] += 0.01
     flat["volume"][at:at + 3] = 0
     x = tf.Timeframes(m)
-    for name in ("5m", "4h", "1d", "1w"):
+    for name in ("5m", "4h", "6h", "1d", "1w"):
         open_one = x.whole[name][x.which[name][at // tf.STEP]] if x.now[name] is None else x.now[name][at // tf.STEP]
         assert np.array_equal(open_one[:, 0], flat["open"][at + 3]), name
 

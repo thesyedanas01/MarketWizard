@@ -1,4 +1,4 @@
-"""The reader of seven candle sizes: only the past, the mirror rule, and a last layer that finds what is there."""
+"""The reader of all candle sizes: only the past, the mirror rule, and a last layer that finds what is there."""
 import numpy as np
 import pytest
 
@@ -122,7 +122,7 @@ def test_a_stopped_training_goes_on_the_same_way(tmp_path):
         n, last = 400, sum(tf.LAST.values())
         candles = rng.normal(size=(n, last, 15)).astype(np.float16)
         np.save(folder / "candles.npy", candles)
-        np.save(folder / "passed.npy", rng.random((n, 7)).astype(np.float16))
+        np.save(folder / "passed.npy", rng.random((n, len(tf.LAST))).astype(np.float16))
         np.save(folder / "clock.npy", rng.integers(0, crossed.BLOCKS, n))
         np.save(folder / "past.npy", rng.normal(size=(n, 30)).astype(np.float16))
         np.save(folder / "held.npy", np.sign(candles[:, -9:-4, 0]).astype(np.int8))

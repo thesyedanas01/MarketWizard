@@ -1,4 +1,6 @@
-"""The reader that sees seven candle sizes at once and decides every five minutes. Plan: NEW_PLAN.md, section 4.
+"""The reader that sees all candle sizes at once and decides every five minutes. Plan: NEW_PLAN.md, section 4.
+
+It began with seven sizes. The eighth, 6 hours, came later, so readers saved before that cannot be opened any more.
 
 Like reader.py it learns in two stages. First it imitates thousands of random rules and patterns on fake markets, which
 teaches it to notice things. Then it stays fixed, and a small last layer learns from the profits of one market which of
@@ -33,7 +35,7 @@ from timeframes import LAST, STEP
 
 SIZES = {"tiny": dict(hidden=256, layers=1), "small": dict(hidden=512, layers=2), "medium": dict(hidden=1024, layers=3),
          "large": dict(hidden=2048, layers=3)}
-VARIANTS = {"": {}, "five": dict(only=("5m",)),  # to see what the other six candle sizes are worth
+VARIANTS = {"": {}, "five": dict(only=("5m",)),  # to see what the other candle sizes are worth
             "lstm": dict(steps_through=True)}  # each size is read candle by candle, instead of all at once
 TASKS = dict(rules=768, slow=768, fast=768, crossed=1792)  # what is imitated. The first two decide every half hour
 WIDTH = 128  # numbers handed to the last layer, at every size
@@ -106,7 +108,7 @@ class Eyes:
         self.usual = put(np.maximum((size[end] - size[begin]) / (end - begin)[:, None], 1e-5).astype(np.float32))
 
     def at(self, d):
-        """For decisions d: candles [decision, candle, 15], how far the open ones have come [decision, 7], the time of the
+        """For decisions d: candles [decision, candle, 15], how far the open ones have come [decision, 8], the time of the
         block to come, and that block and its half hour as they moved on each of the last five days [decision, 30]."""
         d = torch.as_tensor(d, device=self.device, dtype=torch.int64)
         candles, passed = [], []
@@ -235,7 +237,7 @@ class Seven(nn.Module):
         self.where = {name: (int(a), int(b)) for name, a, b in zip(LAST, ends[:-1], ends[1:]) if name in only}
         self.clock = nn.Embedding(BLOCKS, hidden)
         nn.init.normal_(self.clock.weight, std=0.02)
-        self.past = nn.Linear(30 + 7, hidden)
+        self.past = nn.Linear(30 + len(LAST), hidden)
         if steps_through:
             self.enter = nn.ModuleDict({f"x{n}": nn.Linear(15, hidden // 4) for n in self.where})
             self.walk = nn.ModuleDict({f"x{n}": nn.LSTM(hidden // 4, hidden // 4, batch_first=True) for n in self.where})

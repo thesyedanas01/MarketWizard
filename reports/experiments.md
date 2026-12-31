@@ -27,6 +27,9 @@ Every version tried since the first laptop trial, also the failed ones. All on f
 | 21 | 30 Dec 2026 | Random rules chosen by limited profits as in 19 | 641-680 | | 0.56 against 0.49 (+0.078, 0.039) | 45% against 30% | the fair mark to compare 20 with |
 | 22 | 30 Dec 2026 | 20 and 21 traded together | 641-680 | | 0.69 against 0.73 | 57% against 57% | no gain any more |
 | 23 | 30 Dec 2026 | 20 on 60 markets with nothing hidden | 900-959 | | 0.00, uncertainty 0.04 | 0 of 60 | no false passes |
+| 24 | 31 Dec 2026 | **The reader sees seven candle sizes and decides every five minutes.** Small, medium and large, on kinds of patterns it never practised | h1001-1100 | 1.16 | 0.62 for each size | 43%, 43%, 44% | size does not matter |
+| 25 | 31 Dec 2026 | Small, 5-minute candles only | h1001-1100 | 0.82 | 0.42 against 0.62 (seven sizes +0.20, uncertainty 0.036) | 30% against 43% | **seven sizes kept** |
+| 26 | 31 Dec 2026 | Small, on 40 markets with nothing hidden | n1-40 | | 0.11, uncertainty 0.04 | 1 of 40 | luck or a small leak, not settled |
 
 **The same readers on 80 patterns drawn by the computer** (d1-d80). The exercises of 12 and 15 come from the same generator, so their gains here do not count on their own.
 
@@ -67,3 +70,5 @@ For comparison on markets 201-240: random rules find 0.63 and pass 45%. The lapt
 - **The network is now ahead of random rules** on the same markets: 0.73 against 0.56 (+0.162, uncertainty 0.067), both with limited profits.
 - **A caution about 19.** In fake markets a pattern is as often right on small candles as on large ones. If a real edge lives mainly in the largest moves, limiting them hides part of it. The pass mark always uses the full, unlimited profit.
 - **Earlier changes to the last layer (1, 2, 7, 8, 9) did not help.** They changed how it weighs its inputs, not how noisy its goal is.
+- **Experiments 20 and 24 are not comparable:** other markets and another speed of decisions.
+- **Judged by whole signals** (31 December): on markets 641-680, reader 20 is right 50.6% of the time two hours after its confidence passes 80, and 51.7% above 98. With nothing hidden it is 50%. But someone who knows the hidden pattern is right only 53.1% there, so these markets cannot show whether 60% is possible.

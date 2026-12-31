@@ -1,4 +1,4 @@
-"""Candles of seven sizes at once, from 1 minute to 1 week, as they stand at the moment of a decision. Plan: NEW_PLAN.md.
+"""Candles of eight sizes at once, from 1 minute to 1 week, as they stand at the moment of a decision. Plan: NEW_PLAN.md.
 
 python src/timeframes.py        builds data/processed/minutes.npz
 
@@ -18,8 +18,8 @@ from market import INDICES, PRICES, PROCESSED
 FILE = PROCESSED / "minutes.npz"
 MINUTES = market.SLOTS * market.LENGTH
 STEP = 5  # minutes between decisions. A fake market turns blocks of this length upside down
-LAST = {"1m": 30, "5m": 36, "15m": 32, "1h": 48, "4h": 24, "1d": 20, "1w": 8}  # candles shown, the open one included
-SIZE = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240}
+LAST = {"1m": 30, "5m": 36, "15m": 32, "1h": 48, "4h": 24, "6h": 20, "1d": 20, "1w": 8}  # candles shown, the open one included
+SIZE = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "6h": 360}
 USUAL = 20  # finished candles that say how large a candle normally is
 DAYS = 14  # days that say how much volume is normal at this minute
 
