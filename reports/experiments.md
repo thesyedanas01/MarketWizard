@@ -133,3 +133,23 @@ Learning 10 times slower, up to 40 epochs, confident moments with nine times the
 - **tiny was not tested fairly.** In most years it still said "up" everywhere when 6 epochs without progress ended its learning. In the two years in which it went on, 2017 and 2020, it memorised.
 
 **Size instead of direction.** A fixed formula without learning, the last two hours compared with usual, says whether the next two hours move more than usual. 2015 to 2021, the middle taken from the year before: in the tenth where it expects most it is right 71.7% of the time, in the tenth where it expects least 69.5%, always 59.7%. This is a well-known property of markets and says nothing about up or down.
+
+## Round three, the last one (1 January 2027)
+
+Decision trees, and the average of the best three of all six models, chosen for every year from the years before it. Judged on 2015 to 2021, by rules written down before the run in [fixed_steps.md](../fixed_steps.md).
+
+| | Trees | Average of the best three |
+|---|---|---|
+| Above 90, long, points above the average of the hour | +2.3 (uncertainty 0.7) | +3.3 (0.7) |
+| Above 90, short | +1.7 (0.8) | +2.3 (0.7) |
+| Signals a year | 99 | 59 |
+| Right, and what luck gives with such wins and losses | 58.3% (2.0), 53.0% | 61.7% (2.4), 61.1% |
+| Share of points | 55.4% (3.7) | 50.7% (6.7) |
+| Right 2 hours after firing | 53.0% (2.4) | 50.5% (2.5) |
+| Candidate | no | no |
+
+- **Neither passes.** The trees come closest of all seven versions: their share of points is 1.5 uncertainties above 50. The rule asks for 2.24. The best of seven tries looks about this good by luck alone.
+- Over all moments the trees do not beat always saying "up" either (53.2% against 53.8%, 2013 to 2021).
+- The average has the best confident moments of all versions for longs, but the eight levels do not turn that into good signals.
+- Chosen most often for the average: few, linear and small. The trees were chosen once, tiny and same never for a judged year.
+- **The search on 2015 to 2021 ends here.** By the rule written down before, the linear model of round one is locked, with the levels it chose for 2022 and later.

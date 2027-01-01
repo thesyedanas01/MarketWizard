@@ -27,7 +27,7 @@ real candles -+-> up or down decided by coin flips --> FAKE MARKETS, some with a
 | [Full-size exam](reports/exam_random_rules.md), 1,200 markets, taken by random rules | done |
 | [Laptop trial of the neural network](reports/network_trial.md): about level with random rules, larger version needed | done |
 | Network that sees all candle sizes at once: passes 43% of new practice markets, against 30% with 5-minute candles only | done |
-| [Long and short confidence, learned from the real market](src/direction.py) and [signals with eight levels](src/signals.py) | two rounds done, the [second](src/careful.py) learned slowly. Nothing passed: a small difference in confident moments, and no sign of a leak ([results](reports/experiments.md)) |
+| [Long and short confidence, learned from the real market](src/direction.py) and [signals with eight levels](src/signals.py) | three rounds done: fast, [slow](src/careful.py), and [decision trees](src/trees.py). Nothing passed: a small difference in confident moments, and no sign of a leak ([results](reports/experiments.md)) |
 | Final test on the sealed years, dashboard, live paper signals | to come |
 
 **No edge has been claimed or tested yet in this phase.** In the [full-size exam](reports/exam_random_rules.md), a simple search among random rules found a strong hidden pattern in 45% of 200 markets and raised one false alarm in 200 empty ones. The best network passed 57% on markets it had never been tuned on.

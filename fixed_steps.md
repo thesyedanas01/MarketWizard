@@ -221,6 +221,8 @@ The learning speed was chosen by looking at 2012 and 2013 only, with one small n
 3. Either way the search on 2015 to 2021 **ends here.** No setting is changed after seeing the result.
 4. Then the locked version is tested once on 2022 to 2026.
 
+**Result, 1 January:** neither passes. The linear model of round one is locked. Details in [reports/experiments.md](reports/experiments.md).
+
 *Changed on 1 January, before any result of this round was seen: at first all six were to be averaged.*
 
 ## 9. How success is judged, fixed now
