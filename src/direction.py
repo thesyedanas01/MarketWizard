@@ -405,6 +405,25 @@ def trust(long, short, price, blocks=24):
     return out
 
 
+def report(out, name, version, long, short, price, days, learned, worst=np.inf, pattern=None):
+    """Judge the confidences of all YEARS, and write everything down. price and days: of those years only."""
+    year = days.astype("datetime64[Y]").astype(int) + 1970
+    at = np.isin(year, JUDGED)
+    found, levels = judge(long, short, price, year, worst=worst)
+    found[:, 0] -= np.flatnonzero(at)[0]  # days counted from the first judged one
+    row = signals.marks(found, price[at], len(JUDGED))
+    sides = {k: signals.marks(found[found[:, 4] == w], price[at], len(JUDGED)) for k, w in (("long", 1), ("short", -1))}
+    each = {str(y): signals.marks(np.column_stack([x[:, 0] - x0, x[:, 1:]]), price[at][x0:x1], 1) for y, x, x0, x1 in by_year(found, year[at])}
+    result = dict(market=name, version=version, marks=row, sides=sides, each=each, learned={str(y): x for y, x in learned.items()}, honest=signals.honest(row) if len(found) else False,
+                  levels={str(y): x for y, x in levels.items()}, trust=trust(long[at], short[at], price[at]))
+    result["next"] = signals.choose(long, short, price, len(YEARS), worst)  # for the years after these
+    if pattern is not None:
+        result["pattern"] = pattern
+    np.savez_compressed(Path(out) / f"{name}_{version}.npz", long=long.astype(np.float32), short=short.astype(np.float32), price=price, days=days)
+    (Path(out) / f"{name}_{version}.json").write_text(json.dumps(result))
+    return result
+
+
 def run(out, seeds, names, versions, reader=None, until=np.inf, worst=np.inf, **changes):
     """Learn each market, judge it, and keep everything needed to choose levels again later without a GPU."""
     out, begin = Path(out), time.time()
@@ -419,23 +438,11 @@ def run(out, seeds, names, versions, reader=None, until=np.inf, worst=np.inf, **
         m, side = market(name)
         price, year = prices(m), m["days"].astype("datetime64[Y]").astype(int) + 1970
         some = np.isin(year, YEARS)
-        at = np.isin(year[some], JUDGED)
         for v in left:
             long, short, learned = confidences(m, v, seeds, reader, keep=out / f"{name}_{v}.pt" if name == "real" else None, **changes)
-            found, levels = judge(long, short, price[some], year[some], worst=worst)
-            found[:, 0] -= np.flatnonzero(at)[0]  # days counted from the first judged one
-            row = signals.marks(found, price[some][at], len(JUDGED))
-            sides = {k: signals.marks(found[found[:, 4] == w], price[some][at], len(JUDGED)) for k, w in (("long", 1), ("short", -1))}
-            each = {str(y): signals.marks(np.column_stack([x[:, 0] - x0, x[:, 1:]]), price[some][at][x0:x1], 1) for y, x, x0, x1 in by_year(found, year[some][at])}
-            result = dict(market=name, version=v, marks=row, sides=sides, each=each, learned={str(y): x for y, x in learned.items()}, honest=signals.honest(row) if len(found) else False,
-                          levels={str(y): x for y, x in levels.items()}, trust=trust(long[at], short[at], price[some][at]))
-            result["next"] = signals.choose(long, short, price[some], len(YEARS), worst)  # for the years after these
-            if side is not None:
-                result["pattern"] = known(m, side)
-            np.savez_compressed(out / f"{name}_{v}.npz", long=long.astype(np.float32), short=short.astype(np.float32), price=price[some], days=m["days"][some])
-            (out / f"{name}_{v}.json").write_text(json.dumps(result))
-            print(f"{name} {v}: {row.get('signals', 0):.0f} signals a year, right {row.get('right', np.nan):.1f}%, points {row.get('share', np.nan):.1f}%, "
-                  f"2 hours {row.get('2h', np.nan):.1f}%, honest {result['honest']}, {(time.time() - begin) / 60:.0f} minutes", flush=True)
+            row = report(out, name, v, long, short, price[some], m["days"][some], learned, worst, known(m, side) if side is not None else None)
+            print(f"{name} {v}: {row['marks'].get('signals', 0):.0f} signals a year, right {row['marks'].get('right', np.nan):.1f}%, points {row['marks'].get('share', np.nan):.1f}%, "
+                  f"2 hours {row['marks'].get('2h', np.nan):.1f}%, honest {row['honest']}, {(time.time() - begin) / 60:.0f} minutes", flush=True)
 
 
 if __name__ == "__main__":

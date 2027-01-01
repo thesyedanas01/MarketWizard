@@ -207,6 +207,20 @@ If the run finds nothing, it cannot say whether the market or the method is the 
 
 The learning speed was chosen by looking at 2012 and 2013 only, with one small network. These years are not among the judged ones.
 
+## Round three, the last one
+
+| Version | What it is |
+|---|---|
+| trees | decision trees on the 338 numbers of the network `few` and the time. One set says whether anything clear comes, a second one whether it is a rise. Five of each, averaged |
+| average | the mean confidence of all six: small and linear from round one, same, tiny and few from round two, and the trees. Every one counts the same, none is left out because of its result |
+
+**Rules, fixed before the run:**
+
+1. A **candidate** must pass the same checks as in round two: honest, and at least 50 signals a year. If both pass, the one with the higher points share, less its uncertainty, is taken. It then goes through the leak check.
+2. If neither passes, the rule from section 10 holds: **the simplest version is locked.** That is the linear model of round one, with the levels it chose for 2022 and later.
+3. Either way the search on 2015 to 2021 **ends here.** No setting is changed after seeing the result.
+4. Then the locked version is tested once on 2022 to 2026.
+
 ## 9. How success is judged, fixed now
 
 On 2022 to 2026, with at least 50 signals a year:

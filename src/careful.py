@@ -43,16 +43,24 @@ class Few(direction.Candles):
     @torch.no_grad()
     def __init__(self, m, device):
         super().__init__(m, device)
+        self.x = torch.cat(list(self.parts()))
+        self.order, self.sign = (x.to(device) for x in self.mirror())
+
+    @classmethod
+    def mirror(cls):
+        """Upside down, open, high, low and close become minus open, low, high and close. The moves of earlier days turn too.
+        Which number to take for each place, and its sign."""
+        candle, rest = 5 * torch.arange(CANDLES * len(tf.LAST))[:, None], torch.arange(cls.inputs - 10 - len(tf.LAST), cls.inputs)
+        return (torch.cat([(candle + torch.tensor([0, 2, 1, 3, 4])).flatten(), rest]),
+                torch.cat([torch.tensor([-1.0, -1, -1, -1, 1]).repeat(len(candle)), torch.ones(len(tf.LAST)), -torch.ones(10)]))
+
+    def parts(self):
+        """The rows of all blocks, some thousands at a time."""
         ends = np.cumsum(list(tf.LAST.values()))
-        shown, rows = [i for end in ends for i in range(end - CANDLES, end)], []
-        for k in torch.arange(self.eyes.count, device=device).split(8192):
+        shown = [i for end in ends for i in range(end - CANDLES, end)]
+        for k in torch.arange(self.eyes.count, device=self.device).split(8192):
             candles, passed, _, past = self.eyes.at((k - 1).clamp(min=0))
-            rows.append(torch.cat([candles[:, shown].unflatten(2, (3, 5)).mean(2).flatten(1) / 3, passed, past.unflatten(1, (10, 3)).mean(2) / 3], 1))
-        self.x = torch.cat(rows)
-        # upside down: open, high, low and close become minus open, low, high and close. The moves of earlier days turn too
-        candle, rest = 5 * torch.arange(CANDLES * len(tf.LAST))[:, None], torch.arange(self.inputs - 10 - len(tf.LAST), self.inputs)
-        self.order = torch.cat([(candle + torch.tensor([0, 2, 1, 3, 4])).flatten(), rest]).to(device)
-        self.sign = torch.cat([torch.tensor([-1.0, -1, -1, -1, 1]).repeat(len(candle)), torch.ones(len(tf.LAST)), -torch.ones(10)]).to(device)
+            yield torch.cat([candles[:, shown].unflatten(2, (3, 5)).mean(2).flatten(1) / 3, passed, past.unflatten(1, (10, 3)).mean(2) / 3], 1)
 
     def at(self, k, both=False):
         x = self.x[k]
