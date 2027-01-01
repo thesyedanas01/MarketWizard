@@ -1,4 +1,4 @@
-"""Round three, the last one: decision trees, and the average of everything that was learned in all three rounds.
+"""Round three, the last one: decision trees, and the average of the best models of all three rounds.
 
 Trees ask questions one after another, such as "is the last hour below this line?", instead of weighing all numbers at
 once. They are a different way of learning, so they may know what the networks do not.
@@ -13,7 +13,7 @@ Together they give the two scores: a clear rise is as likely as 1 and 2, a clear
 confidences can be low at the same time. What the trees see is what the network `few` of careful.py saw, and the time.
 
 python src/trees.py OUT WORK                learns and judges the trees. WORK holds the inputs, about 1 GB
-python src/trees.py OUT average FILE...     the average of confidences kept by direction.run, judged the same way
+python src/trees.py OUT average FILE...     the average of the best three, from confidences kept by direction.run
 """
 import json
 import sys
@@ -32,6 +32,7 @@ from direction import YEARS
 
 SETTINGS = dict(learning_rate=0.02, num_leaves=15, min_data_in_leaf=500, feature_fraction=0.3, bagging_fraction=0.5, bagging_freq=1, lambda_l2=10.0)
 MOST, WAIT, SEEDS = 1500, 100, 5
+TOP = 3  # models that are averaged
 APART = 5  # blocks. Neighbours are nearly the same, so each seed learns from every fifth block, and each from others
 
 
@@ -119,25 +120,46 @@ def confidences(m, x, seeds=SEEDS, years=YEARS, keep=None, say=print, **changes)
     return np.concatenate(long), np.concatenate(short), learned
 
 
-def ranked(x):
-    """The mean of confidences as a confidence again, compared with the year before. The first year, which is never judged,
-    is compared with itself."""
-    return signals.confidence(np.concatenate([x[:signals.YEAR], x]), min(signals.YEAR, len(x)))
+def best(kept, years, before):
+    """Names of the models whose high confidences were right most often in the years before this one, long and short alike."""
+    past = years < before
+    score = {}
+    for name, k in kept.items():
+        got = direction.beyond(k["long"][past], k["short"][past], k["price"][past], years[past])
+        score[name] = (got["long_right"] + got["short_right"]) / 2
+    return sorted(score, key=score.get, reverse=True)[:TOP]
 
 
 def average(files):
-    """Long and short confidence, price and days: the mean of all files, each counting the same."""
-    kept = [np.load(f) for f in files]
-    assert all(np.array_equal(k["days"], kept[0]["days"]) for k in kept)
-    long, short = (ranked(np.mean([k[side].astype(float) for k in kept], 0)) for side in ("long", "short"))
-    return long, short, kept[0]["price"], kept[0]["days"]
+    """Long and short confidence, price and days, and who was averaged in each year.
+
+    Only the best models count. Who they are is decided again for every year, from the years before it, because whoever
+    picks the winners of a year and then judges them on that year only measures luck. Nothing comes before the first
+    year, so there all count. It is never judged."""
+    kept = {Path(f).parent.name + "/" + Path(f).stem: dict(np.load(f)) for f in files}
+    price, days = (next(iter(kept.values()))[k] for k in ("price", "days"))
+    assert all(np.array_equal(k["days"], days) for k in kept.values())
+    years, parts, chosen = days.astype("datetime64[Y]").astype(int) + 1970, ([], []), {}
+    for y in np.unique(years):
+        begin, first = np.searchsorted(years, (y - 1, y))
+        end = np.searchsorted(years, y + 1)
+        chosen[int(y)] = sorted(kept) if y == years[0] else best(kept, years, y)
+        for side, part in zip(("long", "short"), parts):
+            x = np.mean([kept[name][side][begin:end].astype(float) for name in chosen[int(y)]], 0)
+            if y == years[0]:  # compared with itself
+                x, first = np.concatenate([x, x]), len(x)
+            part.append(signals.confidence(x, first - begin))  # the same models the year before, so that 90 means the same
+    chosen["next"] = best(kept, years, years[-1] + 1)
+    return np.concatenate(parts[0]), np.concatenate(parts[1]), price, days, chosen
 
 
 if __name__ == "__main__":
     out, work, *files = sys.argv[1:]
     Path(out).mkdir(parents=True, exist_ok=True)
     if work == "average":
-        got = direction.report(out, "real", "average", *average(files), {}, WORST)
+        *x, chosen = average(files)
+        got = direction.report(out, "real", "average", *x, {y: dict(models=names) for y, names in chosen.items()}, WORST)
+        print(chosen)
     else:
         m = direction.market("real")[0]
         x = inputs(m, Path(work) / "inputs.npy")

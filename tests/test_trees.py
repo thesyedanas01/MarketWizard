@@ -45,17 +45,33 @@ def test_trees_find_what_repeats_and_keep_themselves(tmp_path):
     assert len(json.loads((tmp_path / "kept.models").read_text())) == 1 and np.load(tmp_path / "kept.npy").shape[1:] == (BLOCKS, 2)
 
 
-def test_the_average_is_a_confidence_and_sees_only_the_past(tmp_path):
+def test_only_the_best_are_averaged_and_only_the_past_decides_who_they_are(tmp_path):
+    """Two of five models know something, a third one only in the last year. That must not count before it is over."""
     rng = np.random.default_rng(0)
-    long, short = 100 * rng.random((2, 2, 700, 50))
-    price, days = rng.normal(size=(700, 51)), np.arange(700)
+    days = np.arange("2013-01-01", "2017-01-01", dtype="datetime64[D]")
+    years = days.astype("datetime64[Y]").astype(int) + 1970
+    shape = (len(days), BLOCKS)
+    step = rng.normal(size=shape)
+    price = np.column_stack([np.zeros(len(days)), np.cumsum(step, 1)])
+    ahead = direction.ahead(price, 24)
+    files = []
 
-    def mean(x):
-        for i in range(2):
-            np.savez(tmp_path / f"{i}.npz", long=x[i], short=short[i], price=price, days=days)
-        return trees.average([tmp_path / "0.npz", tmp_path / "1.npz"])[0]
-    one, later = mean(long), long.copy()
-    later[:, 500:] = 100 - later[:, 500:] ** 2 / 100
-    two = mean(later)
-    assert np.array_equal(one[:500], two[:500]) and not np.array_equal(one[500:], two[500:])
-    assert abs((one[300:] > 90).mean() - 0.1) < 0.01  # a tenth is above 90 again, which a plain mean would not give
+    def rank(x):
+        return 100 * x.argsort(axis=None).argsort().reshape(x.shape) / x.size
+    for i, knows in enumerate((0, 1, 0, 0.8, 0)):
+        x = rng.normal(size=shape) * 5 + knows * ahead
+        if i == 4:
+            x[years == 2016] = ahead[years == 2016]
+        (tmp_path / str(i)).mkdir()
+        files.append(tmp_path / str(i) / "m.npz")
+        np.savez(files[-1], long=rank(x), short=rank(-x), price=price, days=days)
+    long, short, *_, chosen = trees.average(files)
+    assert all({"1/m", "3/m"} < set(chosen[y]) for y in (2014, 2015, 2016)) and len(chosen[2013]) == 5
+    assert "4/m" in chosen["next"] and all(len(chosen[y]) == 3 for y in (2014, 2015, 2016, "next"))
+    assert abs((long[years > 2013] > 90).mean() - 0.1) < 0.02 and long.shape == short.shape == shape
+    with np.load(files[0]) as f:  # another last year changes nothing before it
+        other = {k: f[k].copy() for k in f.files}
+    other["long"][years == 2016] = 50
+    np.savez(files[0], **other)
+    again, *_ = trees.average(files)
+    assert np.array_equal(long[years < 2016], again[years < 2016])

@@ -212,7 +212,7 @@ The learning speed was chosen by looking at 2012 and 2013 only, with one small n
 | Version | What it is |
 |---|---|
 | trees | decision trees on the 338 numbers of the network `few` and the time. One set says whether anything clear comes, a second one whether it is a rise. Five of each, averaged |
-| average | the mean confidence of all six: small and linear from round one, same, tiny and few from round two, and the trees. Every one counts the same, none is left out because of its result |
+| average | the mean confidence of the best three out of six: small and linear from round one, same, tiny and few from round two, and the trees. Who is best is decided again for every year, from the years before it: how much more often a confidence above 90 was right than the average of its hour, long and short alike |
 
 **Rules, fixed before the run:**
 
@@ -220,6 +220,8 @@ The learning speed was chosen by looking at 2012 and 2013 only, with one small n
 2. If neither passes, the rule from section 10 holds: **the simplest version is locked.** That is the linear model of round one, with the levels it chose for 2022 and later.
 3. Either way the search on 2015 to 2021 **ends here.** No setting is changed after seeing the result.
 4. Then the locked version is tested once on 2022 to 2026.
+
+*Changed on 1 January, before any result of this round was seen: at first all six were to be averaged.*
 
 ## 9. How success is judged, fixed now
 
