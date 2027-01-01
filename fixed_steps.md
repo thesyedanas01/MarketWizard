@@ -239,6 +239,14 @@ On 2022 to 2026, with at least 50 signals a year:
 
 **A trade signal network** on top, with stops and targets, comes only after level 2. It cannot repair a direction signal that does not work.
 
+### The final test, written down on 1 January 2027 before 2022 to 2026 were opened
+
+- **Official: the linear model of round one.** It learned from 2010 to 2020, and 2021 told it when to stop. It learns nothing afterwards. Its eight levels were chosen on 2013 to 2021: x1 99, x2 30, y1 50, y2 97, a1 99, a2 30, b1 50, b2 80.
+- It reaches **level 2** if it passes every check at once: at least 50 signals a year, *right* above 50% and above drift, points share above 50%, each by 2.24 uncertainties, and more than 50% right after 2 hours. It reaches **level 3** if it also is right 60% of the time or more. *right* is shown beside *luck*.
+- **Beside it, as information only:** the trees, which can fire longs only, and the average of the best three (linear, few, same). Both sides of the average were switched off by its levels, so only its confidence can be looked at. A good result of these two is a hint for later, not a proof.
+- Also shown: how often the price went the right way in the 2 hours after a confidence above 90, against the average of the same hour and year, and how often the fixed formula knows the **size** of the next 2 hours.
+- The program is [src/final.py](src/final.py). It runs once, on all days from January 2022 to December 2026. Nothing is changed afterwards, whatever the result.
+
 ## 10. Decided in advance
 
 | If | Then |
