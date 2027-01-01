@@ -153,3 +153,32 @@ Decision trees, and the average of the best three of all six models, chosen for 
 - The average has the best confident moments of all versions for longs, but the eight levels do not turn that into good signals.
 - Chosen most often for the average: few, linear and small. The trees were chosen once, tiny and same never for a judged year.
 - **The search on 2015 to 2021 ends here.** By the rule written down before, the linear model of round one is locked, with the levels it chose for 2022 and later.
+
+## The final test on 2022 to 2026 (1 January 2027)
+
+Opened once, with rules and program published beforehand ([fixed_steps.md](../fixed_steps.md), section 9, [src/final.py](../src/final.py)). 1,277 days, 3 January 2022 to 14 December 2026. No model learned anything after 2021. Before the test, every model gave exactly its old scores for 2021 again.
+
+| | Linear, official | Trees, information only |
+|---|---|---|
+| Signals a year | 101 | 36, only longs |
+| Right | **48.4%** (uncertainty 2.1) | 55.2% (3.8) |
+| Luck, with wins and losses of that size | 52.8% | 56.1% |
+| Share of points | 45.7% (3.4) | 49.2% (5.1) |
+| Right 2 hours after firing | 47.5% (2.2) | 54.7% (3.9) |
+| Passed | **no** | no |
+
+Two hours after a confidence above 90, percentage points right more often than the average of the same hour and year:
+
+| | 2015 to 2021 | 2022 to 2026 |
+|---|---|---|
+| Linear, long | +2.8 (0.7) | -0.2 (1.0) |
+| Linear, short | +2.7 (0.7) | +0.8 (0.8) |
+| Trees, long | +2.3 (0.7) | +0.9 (0.9) |
+| Trees, short | +1.7 (0.8) | +2.4 (0.9) |
+| Average of the best three, long | +3.3 (0.7) | +0.4 (1.0) |
+| Average of the best three, short | +2.3 (0.7) | +0.5 (0.9) |
+
+- **The direction signal does not work.** Level 2 is not reached. The signals were right slightly less often than luck, within the uncertainty.
+- **The small difference in confident moments did not last** for the official model. It may have been luck from looking at many versions, or something that faded. This test cannot tell which. The models were also up to five years old here, while on 2015 to 2021 they were renewed every year.
+- The short side of the trees kept its difference. It is one of six numbers, so this is a hint at most.
+- **The size of the next two hours can be known.** The fixed formula was right 70.1% of the time in the tenth or so where it expected most, and 72.5% where it expected least (2015 to 2021: 71.7% and 69.5%). It held in each of the five years. It says nothing about up or down.

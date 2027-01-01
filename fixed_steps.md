@@ -247,6 +247,8 @@ On 2022 to 2026, with at least 50 signals a year:
 - Also shown: how often the price went the right way in the 2 hours after a confidence above 90, against the average of the same hour and year, and how often the fixed formula knows the **size** of the next 2 hours.
 - The program is [src/final.py](src/final.py). It runs once, on all days from January 2022 to December 2026. Nothing is changed afterwards, whatever the result.
 
+**Result, 1 January 2027: not passed.** Right 48.4%, share of points 45.7%. Details in [reports/experiments.md](reports/experiments.md).
+
 ## 10. Decided in advance
 
 | If | Then |
