@@ -1,5 +1,7 @@
 # Fixed steps
 
+**Finished on 1 January 2027.** The direction signal did not pass the final test ([results](reports/experiments.md)). The steps for a dashboard and live paper signals were not carried out.
+
 Written on 31 December 2026. It turns your definition of a good signal into the way the model learns and is judged. Where it differs from [fixed_plan.md](fixed_plan.md), this file counts. The rest of that plan stays: small networks, real data, simple opponents, one final test on sealed years.
 
 **Decided on 31 December:** the model learns from the real years **2010 to 2021**. **2022 to 15 December 2026** stay sealed for the final test. Fake markets are no longer used to verify it.
